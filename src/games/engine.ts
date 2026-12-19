@@ -1,0 +1,54 @@
+import 'server-only';
+import { z } from 'zod';
+import { counter } from './multiplayer-test';
+export type Json =
+  null | boolean | number | string | Json[] | { [key: string]: Json };
+type Context = { players: string[]; actor: string };
+type Definition<C, S extends Json, A extends { type: string }> = {
+  config: z.ZodType<C>;
+  state: z.ZodType<S>;
+  action: z.ZodType<A>;
+  initial(config: C, context: Context): S;
+  apply(state: S, action: A, context: Context): S | null;
+  publicState(state: S): Json;
+  privateState(state: S, player: string): Json;
+  result(state: S): Json;
+};
+export function defineGame<C, S extends Json, A extends { type: string }>(
+  definition: Definition<C, S, A>,
+) {
+  function project(state: S, context: Context) {
+    return {
+      state,
+      publicState: definition.publicState(state),
+      privateStates: Object.fromEntries(
+        context.players.map((player) => [
+          player,
+          definition.privateState(state, player),
+        ]),
+      ),
+      result: definition.result(state),
+    };
+  }
+  return {
+    config: definition.config,
+    start(config: unknown, context: Context) {
+      return project(
+        definition.initial(definition.config.parse(config), context),
+        context,
+      );
+    },
+    transition(state: unknown, input: unknown, context: Context) {
+      const action = definition.action.safeParse(input);
+      if (!action.success) return null;
+      const parsed = definition.state.parse(state);
+      const next = definition.apply(parsed, action.data, context);
+      return next === null
+        ? null
+        : { ...project(next, context), action: action.data };
+    },
+  };
+}
+export const gameEngines: Readonly<
+  Record<string, ReturnType<typeof defineGame>>
+> = { 'multiplayer-test': defineGame(counter) };

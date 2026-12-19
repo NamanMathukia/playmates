@@ -1,0 +1,60 @@
+'use client';
+import type { ComponentType } from 'react';
+import { Plus } from 'lucide-react';
+import { z } from 'zod';
+
+type ViewProps = {
+  publicState: unknown;
+  privateState: unknown;
+  busy: boolean;
+  submit: (action: unknown) => void;
+};
+const publicCounter = z.object({
+  count: z.number(),
+  target: z.number(),
+  complete: z.boolean(),
+});
+const privateCounter = z.object({ contribution: z.number() });
+
+function CounterView({ publicState, privateState, busy, submit }: ViewProps) {
+  const state = publicCounter.safeParse(publicState);
+  const personal = privateCounter.safeParse(privateState);
+  if (!state.success)
+    return <p role="alert">The counter state is unavailable.</p>;
+  const { count, target, complete } = state.data;
+  return (
+    <>
+      <span className="badge development">Development only</span>
+      <h2>Shared counter</h2>
+      <p>Reach {target} together. Everyone at the table sees the same total.</p>
+      <output
+        className="counter-value"
+        aria-label="Shared count"
+        aria-live="polite"
+      >
+        {count}
+      </output>
+      <progress
+        aria-label="Progress to counter target"
+        max={target}
+        value={count}
+      />
+      {personal.success && (
+        <p>
+          Your contributions<strong> {personal.data.contribution}</strong>
+        </p>
+      )}
+      <button
+        className="button primary"
+        disabled={busy || complete}
+        onClick={() => submit({ type: 'increment' })}
+      >
+        <Plus size={19} /> {complete ? 'Target reached' : 'Add One'}
+      </button>
+    </>
+  );
+}
+export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
+  {
+    'multiplayer-test': CounterView,
+  };

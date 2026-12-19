@@ -1,0 +1,358 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Check,
+  Copy,
+  Crown,
+  Gamepad2,
+  Link2,
+  LogOut,
+  Plus,
+  Share2,
+  UserMinus,
+  Users,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import {
+  type Snapshot,
+  type Command,
+  canStart,
+} from '@/core/multiplayer/contracts';
+import { requestJson } from '@/core/multiplayer/http-client';
+import { useRoom } from '@/core/multiplayer/use-room';
+import { messageFor, RoomIssue } from '@/components/feedback/state';
+import { Avatar } from '@/components/ui/controls';
+import { GameArt } from '@/components/games/art';
+import type { Game } from '@/games/catalogue';
+import { sessionViews } from '@/games/session-views';
+
+export function LiveRoom({
+  initial,
+  view,
+  game,
+  invite,
+}: {
+  initial: Snapshot;
+  view: 'lobby' | 'play';
+  game: Game;
+  invite: string;
+}) {
+  const router = useRouter();
+  const { room, connection, issue, notice, now, refresh } = useRoom(initial);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [showLink, setShowLink] = useState(false);
+  const pending = useRef(false);
+  const action = useRef<{
+    actionId: string;
+    sessionId: string;
+    key: string;
+  } | null>(null);
+  const base = '/room/' + room.roomCode;
+  const me = room.players.find((player) => player.id === room.me);
+  const host = room.hostId === room.me;
+  useEffect(() => {
+    if ((view === 'lobby') === (room.status === 'playing'))
+      router.replace(base + (room.status === 'playing' ? '/play' : '/lobby'));
+  }, [base, room.status, router, view]);
+  async function command(input: Command) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(input.op);
+    setError('');
+    try {
+      const response = await requestJson<{ code: string }>(
+        '/api/rooms/' + room.roomCode,
+        input,
+      );
+      if (input.op === 'action' && response.code !== 'UNAVAILABLE')
+        action.current = null;
+      if (response.code === 'OK' && input.op === 'leave') {
+        router.replace('/games');
+        return;
+      }
+      if (response.code === 'OK' && input.op === 'start') {
+        router.replace(base + '/play');
+        return;
+      }
+      if (response.code === 'OK' && input.op === 'end') {
+        router.replace(base + '/lobby');
+        return;
+      }
+      if (response.code !== 'OK') setError(messageFor(response.code));
+      refresh();
+    } catch {
+      setError(messageFor('UNAVAILABLE'));
+    } finally {
+      pending.current = false;
+      setBusy('');
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(invite);
+      setStatus('Invitation link copied.');
+    } catch {
+      setShowLink(true);
+      setStatus('Select the invitation link to copy it.');
+    }
+  }
+  async function share() {
+    if (!navigator.share) {
+      await copy();
+      return;
+    }
+    try {
+      await navigator.share({
+        title: room.name,
+        text: 'Join my PlayMates room',
+        url: invite,
+      });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError'))
+        await copy();
+    }
+  }
+  if (issue) return <RoomIssue code={issue} roomCode={room.roomCode} />;
+  const playing = view === 'play' && room.session;
+  const GameView = sessionViews[game.slug];
+
+  return (
+    <div className="wrap section">
+      <div className="section-top">
+        <div>
+          <div className="eyebrow accent">
+            <Gamepad2 size={17} />{' '}
+            {playing ? 'MULTIPLAYER SESSION' : 'PRIVATE LOBBY'}
+          </div>
+          <h1>{room.name}</h1>
+          <p className="lede">{game.name}</p>
+        </div>
+        <div className="connection" data-connected={connection === 'live'}>
+          {connection === 'live' ? <Wifi size={16} /> : <WifiOff size={16} />}
+          <span>
+            {
+              {
+                live: 'Connected',
+                connecting: 'Connecting…',
+                reconnecting: 'Reconnecting…',
+                offline: 'Offline',
+              }[connection]
+            }
+          </span>
+          {connection !== 'live' && (
+            <button className="text-link" onClick={refresh}>
+              Retry
+            </button>
+          )}
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="notice">
+          {error}
+        </p>
+      )}
+      <div className="room-grid">
+        <div>
+          {playing ? (
+            <section className="form-panel counter-panel">
+              {GameView ? (
+                <GameView
+                  publicState={playing.publicState}
+                  privateState={playing.privateState}
+                  busy={Boolean(busy)}
+                  submit={(payload) => {
+                    const key = JSON.stringify(payload);
+                    if (
+                      action.current?.sessionId !== playing.id ||
+                      action.current.key !== key
+                    )
+                      action.current = {
+                        sessionId: playing.id,
+                        actionId: crypto.randomUUID(),
+                        key,
+                      };
+                    void command({
+                      op: 'action',
+                      sessionId: playing.id,
+                      actionId: action.current.actionId,
+                      action: payload,
+                    });
+                  }}
+                />
+              ) : (
+                <p role="alert">The game view is unavailable.</p>
+              )}
+              {host && (
+                <button
+                  className="button outline"
+                  disabled={Boolean(busy)}
+                  onClick={() =>
+                    void command({ op: 'end', sessionId: playing.id })
+                  }
+                >
+                  Return to Lobby
+                </button>
+              )}
+            </section>
+          ) : (
+            <section className="form-panel lobby-panel">
+              <div className="section-top">
+                <h2>Your table</h2>
+                <span className="game-meta">
+                  <Users size={18} /> {room.players.length}/{room.capacity}{' '}
+                  players
+                </span>
+              </div>
+              <ul className="players">
+                {Array.from({ length: room.capacity }, (_, index) => {
+                  const player = room.players.find(
+                    (item) => item.seat === index + 1,
+                  );
+                  if (!player)
+                    return (
+                      <li className="empty-seat" key={index}>
+                        <span className="avatar">
+                          <Plus size={20} />
+                        </span>
+                        <span>Waiting for a mate…</span>
+                      </li>
+                    );
+                  const online =
+                    now - new Date(player.lastSeen).getTime() < 70000;
+                  return (
+                    <li className="player-row" key={index}>
+                      <Avatar name={player.name} url={player.avatar} />
+                      <div className="player-identity">
+                        <strong>
+                          {player.name}
+                          {player.id === room.me ? ' (you)' : ''}
+                        </strong>
+                        <span className="player-status">
+                          <i data-online={online} />
+                          {online ? 'Online' : 'Offline'}
+                        </span>
+                      </div>
+                      {player.id === room.hostId && (
+                        <span className="host-tag">
+                          <Crown size={15} /> Host
+                        </span>
+                      )}
+                      <span
+                        className={player.ready ? 'ready-tag' : 'not-ready'}
+                      >
+                        {player.ready ? (
+                          <>
+                            <Check size={14} /> Ready
+                          </>
+                        ) : (
+                          'Not ready'
+                        )}
+                      </span>
+                      {host && player.id !== room.me && (
+                        <button
+                          className="icon-button"
+                          title={'Remove ' + player.name}
+                          aria-label={'Remove ' + player.name}
+                          disabled={Boolean(busy)}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                'Remove ' + player.name + ' from this room?',
+                              )
+                            )
+                              void command({ op: 'remove', target: player.id });
+                          }}
+                        >
+                          <UserMinus size={17} />
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p role="status" className="room-notice">
+                {notice}
+              </p>
+              <div className="actions">
+                {me && (
+                  <button
+                    className="button outline"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void command({ op: 'ready', ready: !me.ready })
+                    }
+                  >
+                    {me.ready ? 'Mark Not Ready' : 'Ready Up'}
+                  </button>
+                )}
+                {host && (
+                  <button
+                    className="button primary"
+                    disabled={Boolean(busy) || !canStart(room)}
+                    onClick={() => void command({ op: 'start' })}
+                  >
+                    {busy === 'start' ? 'Starting…' : 'Start Game'}
+                  </button>
+                )}
+              </div>
+              {host && !canStart(room) && (
+                <p className="fineprint">
+                  Start with at least {room.minimum} players when everyone is
+                  ready.
+                </p>
+              )}
+            </section>
+          )}
+        </div>
+        <aside className="form-panel room-side">
+          <GameArt art={game.art} />
+          <h2>Invite your mates.</h2>
+          <p>Share the room code or send the invite link.</p>
+          <div className="room-code">
+            <span>ROOM CODE</span>
+            <strong>{room.roomCode}</strong>
+          </div>
+          <div className="actions">
+            <button
+              className="button outline compact"
+              onClick={() => void copy()}
+            >
+              <Copy size={16} /> Copy Link
+            </button>
+            <button
+              className="button outline compact"
+              onClick={() => void share()}
+            >
+              <Share2 size={16} /> Share
+            </button>
+          </div>
+          {showLink && (
+            <label className="share-fallback">
+              <Link2 size={17} />
+              <input
+                aria-label="Invitation link"
+                value={invite}
+                readOnly
+                onFocus={(event) => event.target.select()}
+              />
+            </label>
+          )}
+          <p className="fineprint" role="status">
+            {status}
+          </p>
+          <button
+            className="text-link leave"
+            disabled={Boolean(busy)}
+            onClick={() => void command({ op: 'leave' })}
+          >
+            <LogOut size={17} /> Leave Room
+          </button>
+        </aside>
+      </div>
+    </div>
+  );
+}

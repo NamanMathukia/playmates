@@ -1,0 +1,67 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowRight, ArrowLeft, Users, DoorOpen, Plus } from 'lucide-react';
+import { requireUser } from '@/server/auth';
+import { getGame } from '@/server/games';
+import { availabilityName, categoryName } from '@/games/catalogue';
+import { GameArt } from '@/components/games/art';
+export default async function Details({
+  params,
+}: {
+  params: Promise<{ gameSlug: string }>;
+}) {
+  await requireUser();
+  const game = getGame((await params).gameSlug);
+  if (!game) notFound();
+  return (
+    <div className="wrap section">
+      <Link className="text-link" href="/games">
+        <ArrowLeft size={17} /> Game Shelf
+      </Link>
+      <div className="detail-grid">
+        <div className="detail-art">
+          <GameArt art={game.art} />
+        </div>
+        <div>
+          <span className={'badge ' + game.availability}>
+            {availabilityName(game)}
+          </span>
+          <h1>{game.name}</h1>
+          <p className="lede">{game.description}</p>
+          <div className="game-meta">
+            <span>
+              <Users size={17} /> {game.min}–{game.max} players
+            </span>
+            <span>{categoryName(game.category)}</span>
+            {game.duration && <span>{game.duration}</span>}
+          </div>
+        </div>
+      </div>
+      {game.availability !== 'coming-soon' && (
+        <div className="mode-grid">
+          <Link
+            className="mode host-mode"
+            href={'/games/' + game.slug + '/host'}
+          >
+            <Plus size={28} />
+            <h2>Host Game</h2>
+            <p>Create a private room and invite friends.</p>
+            <ArrowRight size={20} />
+          </Link>
+          <Link className="mode" href={'/join?game=' + game.slug}>
+            <DoorOpen size={28} />
+            <h2>Join Game</h2>
+            <p>Use the room code your host shared.</p>
+            <ArrowRight size={20} />
+          </Link>
+        </div>
+      )}
+      {game.rules && (
+        <section className="subsection">
+          <h2>How to play</h2>
+          <p className="lede">{game.rules}</p>
+        </section>
+      )}
+    </div>
+  );
+}

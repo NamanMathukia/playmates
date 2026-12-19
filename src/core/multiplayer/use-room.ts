@@ -1,0 +1,175 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createBrowserClient } from '@supabase/ssr';
+import { cookieOptions, publishable, url } from '@/lib/supabase/settings';
+import { newerSnapshot, type Snapshot } from './contracts';
+import { requestJson } from './http-client';
+
+type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline';
+const terminalCodes = new Set([
+  'ACCESS_DENIED',
+  'ROOM_EXPIRED',
+  'ROOM_CLOSED',
+  'PLAYER_REMOVED',
+  'AUTH_REQUIRED',
+  'GAME_UNAVAILABLE',
+]);
+export function useRoom(initial: Snapshot) {
+  const [room, setRoom] = useState(initial);
+  const [connection, setConnection] = useState<Connection>('connecting');
+  const [issue, setIssue] = useState<string>();
+  const [notice, setNotice] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+  const latest = useRef(initial);
+  const refreshRef = useRef<() => void>(() => {});
+  const refresh = useCallback(() => refreshRef.current(), []);
+  const roomId = initial.id,
+    code = initial.roomCode;
+  useEffect(() => {
+    if (!url || !publishable) return;
+    const client = createBrowserClient(url, publishable, { cookieOptions });
+    let disposed = false,
+      subscribed = false,
+      pending = false,
+      dirty = false,
+      stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let heartbeatPending = false;
+    const route = '/api/rooms/' + code;
+    const channel = client.channel('room:' + roomId, {
+      config: { private: true },
+    });
+    const acceptIssue = (result: string) => {
+      if (terminalCodes.has(result)) {
+        stopped = true;
+        setIssue(result);
+        void client.removeChannel(channel);
+      }
+    };
+    async function fetchRoom() {
+      if (disposed || stopped || pending) return;
+      pending = true;
+      try {
+        do {
+          dirty = false;
+          const next = await requestJson<Snapshot | { code: string }>(route);
+          if (disposed || stopped) return;
+          if (!('players' in next)) {
+            acceptIssue(next.code);
+            if (!stopped) setConnection('reconnecting');
+            return;
+          }
+          const previous = latest.current;
+          if (newerSnapshot(previous, next)) {
+            const added = next.players.find(
+              (player) => !previous.players.some((old) => old.id === player.id),
+            );
+            const removed = previous.players.find(
+              (player) =>
+                !next.players.some((current) => current.id === player.id),
+            );
+            if (added) setNotice(added.name + ' joined the room.');
+            else if (removed) setNotice(removed.name + ' left the room.');
+            else if (next.hostId !== previous.hostId)
+              setNotice(
+                (next.players.find((player) => player.id === next.hostId)
+                  ?.name ?? 'A player') + ' is now hosting.',
+              );
+            latest.current = next;
+            setRoom(next);
+            setNow(Date.now());
+          }
+          setConnection(subscribed ? 'live' : 'reconnecting');
+        } while (dirty && !disposed && !stopped);
+      } catch {
+        if (!disposed)
+          setConnection(navigator.onLine ? 'reconnecting' : 'offline');
+      } finally {
+        pending = false;
+      }
+    }
+    function schedule() {
+      if (disposed || stopped) return;
+      dirty = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void fetchRoom();
+      }, 80);
+    }
+    async function heartbeat() {
+      if (
+        disposed ||
+        stopped ||
+        heartbeatPending ||
+        !navigator.onLine ||
+        document.visibilityState === 'hidden'
+      )
+        return;
+      heartbeatPending = true;
+      try {
+        const response = await requestJson<{ code: string }>(route, {
+          op: 'heartbeat',
+        });
+        if (!disposed) {
+          acceptIssue(response.code);
+          schedule();
+        }
+      } catch {
+        if (!disposed)
+          setConnection(navigator.onLine ? 'reconnecting' : 'offline');
+      } finally {
+        heartbeatPending = false;
+      }
+    }
+    function online() {
+      setConnection('reconnecting');
+      schedule();
+      void heartbeat();
+    }
+    function offline() {
+      setConnection('offline');
+    }
+    function visible() {
+      if (document.visibilityState === 'visible') {
+        schedule();
+        void heartbeat();
+      }
+    }
+    refreshRef.current = () => {
+      schedule();
+      void heartbeat();
+    };
+    channel
+      .on('broadcast', { event: '*' }, schedule)
+      .on('presence', { event: 'sync' }, schedule)
+      .subscribe((status) => {
+        if (disposed || stopped) return;
+        subscribed = status === 'SUBSCRIBED';
+        if (subscribed) {
+          void channel.track({ connected: true });
+          schedule();
+          void heartbeat();
+        } else setConnection(navigator.onLine ? 'reconnecting' : 'offline');
+      });
+    void heartbeat();
+    const clock = setInterval(() => setNow(Date.now()), 5000);
+    const pulse = setInterval(() => {
+      void heartbeat();
+    }, 25000);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', offline);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      disposed = true;
+      refreshRef.current = () => {};
+      clearInterval(clock);
+      clearInterval(pulse);
+      clearTimeout(timer);
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', offline);
+      document.removeEventListener('visibilitychange', visible);
+      void client.removeChannel(channel);
+    };
+  }, [roomId, code]);
+  return { room, connection, issue, notice, now, refresh };
+}

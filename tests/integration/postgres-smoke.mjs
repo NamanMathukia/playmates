@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { execFileSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const args = ['-X', '-v', 'ON_ERROR_STOP=1', '-A', '-t'];
+const query = (sql) =>
+  execFileSync('psql', [...args, '-c', sql], { encoding: 'utf8' }).trim();
+const run = promisify(execFile);
+function file(path) {
+  execFileSync('psql', [...args, '-f', path], { stdio: 'inherit' });
+}
+if (process.env.PGPLAYMATES_SMOKE !== 'disposable')
+  throw new Error(
+    'Set PGPLAYMATES_SMOKE=disposable for a fresh disposable PostgreSQL cluster.',
+  );
+file('tests/integration/postgres-fixture.sql');
+for (const migration of readdirSync('supabase/migrations').sort())
+  file('supabase/migrations/' + migration);
+file('supabase/seed.sql');
+const host = '11111111-1111-4111-8111-111111111111',
+  a = '22222222-2222-4222-8222-222222222222',
+  b = '33333333-3333-4333-8333-333333333333';
+query(
+  `insert into auth.users(id,raw_user_meta_data) values ('${host}','{"name":"Host"}'),('${a}','{"name":"Guest A"}'),('${b}','{"name":"Guest B"}')`,
+);
+const create = `select room_create('${host}','multiplayer-test','7K3X9ABC','Smoke test',2,'{"target":5}','${host}',true)`;
+assert.equal(JSON.parse(query(create)).code, 'CREATED');
+assert.equal(
+  JSON.parse(query(create.replace('7K3X9ABC', '7K3X9ABE'))).roomCode,
+  '7K3X9ABC',
+);
+const snapshot = (id) =>
+  JSON.parse(query(`select room_snapshot('${id}','7K3X9ABC',true)`));
+const admit = (id) => `select room_admit('${id}','7K3X9ABC',true,true)`;
+const change = (id, op, target = 'null', ready = 'null') =>
+  JSON.parse(
+    query(
+      `select room_change('${id}','7K3X9ABC','${op}',${target},${ready},true)`,
+    ),
+  );
+assert.equal(snapshot(host).players[0].id, host);
+const race = await Promise.all(
+  [a, b].map(async (id) => {
+    const { stdout } = await run('psql', [...args, '-c', admit(id)]);
+    return { id, ...JSON.parse(stdout) };
+  }),
+);
+assert.deepEqual(race.map((result) => result.code).sort(), [
+  'JOINED',
+  'ROOM_FULL',
+]);
+const guest = race.find((result) => result.code === 'JOINED').id;
+const outsider = guest === a ? b : a;
+assert.equal(JSON.parse(query(admit(guest))).code, 'ALREADY_MEMBER');
+assert.equal(snapshot(outsider).code, 'ACCESS_DENIED');
+assert.equal(change(guest, 'remove', "'" + host + "'").code, 'ACCESS_DENIED');
+const start = (revision) =>
+  JSON.parse(
+    query(
+      `select game_commit('${host}','7K3X9ABC','start',${revision},null,0,null,null,null,'{"count":0}','{"count":0}','{"${host}":{"contribution":0},"${guest}":{"contribution":0}}',null,true)`,
+    ),
+  );
+assert.equal(start(1).code, 'NOT_READY');
+assert.equal(change(guest, 'ready', 'null', 'true').code, 'OK');
+assert.equal(start(2).code, 'OK');
+const session = snapshot(guest).session;
+const action = `select game_commit('${guest}','7K3X9ABC','action',3,'${session.id}',0,'${guest}','increment','{}','{"count":1,"internal":true}','{"count":1}','{"${host}":{"contribution":0},"${guest}":{"contribution":1}}',null,true)`;
+assert.equal(JSON.parse(query(action)).code, 'OK');
+assert.equal(JSON.parse(query(action)).code, 'OK');
+assert.equal(snapshot(host).session.version, 1);
+assert.deepEqual(snapshot(host).session.publicState, { count: 1 });
+assert.deepEqual(snapshot(host).session.privateState, { contribution: 0 });
+assert.deepEqual(snapshot(guest).session.privateState, { contribution: 1 });
+const asUser = (user, sql) =>
+  query(`set role authenticated; set request.jwt.claim.sub='${user}'; ${sql}`)
+    .split('\n')
+    .at(-1);
+assert.equal(asUser(guest, 'select count(*) from game_private_states'), '1');
+assert.equal(asUser(outsider, 'select count(*) from game_public_states'), '0');
+assert.equal(
+  query(
+    "select has_table_privilege('authenticated','game_server_states','SELECT')",
+  ),
+  'f',
+);
+assert.equal(change(host, 'leave').code, 'OK');
+assert.equal(snapshot(guest).hostId, guest);
+query(
+  "update rooms set expires_at=now()-interval '1 day' where room_code='7K3X9ABC'",
+);
+assert.equal(JSON.parse(query(admit(guest))).code, 'ROOM_EXPIRED');
+console.log(
+  'PostgreSQL smoke passed: migrations, admission race, readiness, action replay, projections, RLS, host migration, expiration.',
+);
