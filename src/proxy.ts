@@ -2,6 +2,19 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { url, publishable, cookieOptions } from '@/lib/supabase/settings';
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/') {
+    const code = request.nextUrl.searchParams.get('code');
+    if (!code) return NextResponse.next();
+
+    // Supabase may fall back to the Site URL. The callback still verifies PKCE.
+    const callback = request.nextUrl.clone();
+    callback.pathname = '/auth/callback';
+    callback.search = '';
+    callback.searchParams.set('code', code);
+    const response = NextResponse.redirect(callback, 303);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   let response = NextResponse.next({ request });
   if (!url || !publishable) return response;
   const supabase = createServerClient(url, publishable, {
@@ -24,6 +37,7 @@ export async function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
+    '/',
     '/login',
     '/feedback',
     '/games/:path*',

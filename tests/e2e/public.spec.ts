@@ -50,3 +50,19 @@ test('invalid invitation and missing page offer recovery', async ({ page }) => {
     page.getByRole('heading', { name: 'Lost a piece?' }),
   ).toBeVisible();
 });
+test('a root OAuth code is forwarded to the session callback', async ({
+  request,
+}) => {
+  const response = await request.get(
+    '/?code=test-oauth-code&next=https%3A%2F%2Fother.test',
+    {
+      maxRedirects: 0,
+    },
+  );
+  expect(response.status()).toBe(303);
+  const destination = new URL(response.headers()['location'], response.url());
+  expect(destination.origin).toBe(new URL(response.url()).origin);
+  expect(destination.pathname).toBe('/auth/callback');
+  expect(destination.search).toBe('?code=test-oauth-code');
+  expect(response.headers()['cache-control']).toContain('no-store');
+});

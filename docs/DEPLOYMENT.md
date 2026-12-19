@@ -15,7 +15,7 @@
 
 3. Configure a Google Auth Platform consent screen. Add your test accounts while the Google application is in testing mode. Create a **Web application** OAuth client.
 4. Under authorized JavaScript origins, add the actual app origins you use. Add the **Supabase** Google callback URI shown in the Google provider settings as an authorized Google redirect URI, normally `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`. Enter the Google client ID and secret in Supabase Auth's Google provider, and enable Google. Disable other sign-in providers on the production project. [Supabase Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-5. In Supabase Auth's URL Configuration, set **Site URL** to the canonical deployed app URL. Add each app callback used by this project under **Redirect URLs**, such as `http://localhost:3000/auth/callback` and `https://YOUR_DEPLOYED_HOST/auth/callback`. The app includes the validated destination in the callback query string. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+5. In Supabase Auth's URL Configuration, set **Site URL** to the canonical deployed app URL. Add each app callback used by this project under **Redirect URLs**, such as `http://localhost:3000/auth/callback` and `https://YOUR_DEPLOYED_HOST/auth/callback`. The app requests the exact callback URL and keeps the validated destination in a short-lived, HTTP-only cookie. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 6. Copy `.env.example` to `.env.local`, enter project values, and use `http://localhost:3000` as the local app URL. Keep the service-role credential out of browser variables and Git.
 
 ## GitHub and Vercel

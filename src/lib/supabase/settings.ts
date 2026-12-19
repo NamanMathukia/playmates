@@ -6,3 +6,5 @@ export const cookieOptions = {
   sameSite: 'lax' as const,
   path: '/',
 };
+
+export const oauthDestinationCookie = 'playmates-oauth-next';
