@@ -9,11 +9,14 @@ import {
   doTeenPanch,
   type PublicState,
 } from '@/games/do-teen-panch/definition';
+import { hasCardBots } from '@/games/catalogue';
+import { sattiAtthi } from '@/games/satti-atthi/definition';
+import { decideSattiAtthi } from '@/games/satti-atthi/bot';
 import { gameEngines } from '@/games/engine';
 
 export async function runBotTurn(room: Snapshot) {
   const session = room.session;
-  if (room.gameSlug !== 'do-teen-panch' || !session || !session.updatedAt)
+  if (!hasCardBots(room.gameSlug) || !session || !session.updatedAt)
     return { code: 'OK' };
   const now = Date.now();
   if (now - Date.parse(session.updatedAt) < botSettings.delayMs)
@@ -36,26 +39,36 @@ export async function runBotTurn(room: Snapshot) {
     .maybeSingle();
   if (error) throw new Error('Bot state unavailable');
   if (!data || data.version !== session.version) return { code: 'CONFLICT' };
-  const state = doTeenPanch.state.parse(data.state);
-  const observation = observe(state, seat.id);
   const context = {
     actor: seat.id,
     players: room.players.map((player) => player.id),
   };
   const engine = gameEngines[room.gameSlug];
   let transition;
-  try {
-    const action = await decideOnline(
-      observation,
+  if (room.gameSlug === 'satti-atthi') {
+    const state = sattiAtthi.state.parse(data.state);
+    const action = decideSattiAtthi(
+      sattiAtthi.publicState(state),
+      sattiAtthi.privateState(state, seat.id),
       seat.botDifficulty ?? 'medium',
     );
     transition = action && engine.transition(state, action, context);
-  } catch {
-    console.error('Bot decision failed for an active room phase');
-  }
-  if (!transition) {
-    const safe = decide(observation, 'easy');
-    transition = safe && engine.transition(state, safe, context);
+  } else {
+    const state = doTeenPanch.state.parse(data.state);
+    const observation = observe(state, seat.id);
+    try {
+      const action = await decideOnline(
+        observation,
+        seat.botDifficulty ?? 'medium',
+      );
+      transition = action && engine.transition(state, action, context);
+    } catch {
+      console.error('Bot decision failed for an active room phase');
+    }
+    if (!transition) {
+      const safe = decide(observation, 'easy');
+      transition = safe && engine.transition(state, safe, context);
+    }
   }
   if (!transition) return { code: 'INVALID_ACTION' };
   const { data: result, error: commitError } = await db.rpc('game_commit_bot', {

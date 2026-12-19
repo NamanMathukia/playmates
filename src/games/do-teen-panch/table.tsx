@@ -10,7 +10,7 @@ import { cards, suits, ranks, effectiveSuit, legalCards } from './rules';
 import type { PublicState, PrivateState } from './definition';
 import './table.css';
 
-const symbols = { hearts: '♥', spades: '♠', diamonds: '♦', clubs: '♣' };
+import { cardFace as face, suitSymbols as symbols } from '../trick-card';
 const signed = (n: number) => (n > 0 ? '+' + n : String(n));
 const rules = [
   'Three players receive ten cards each from a 30-card deck. Hearts and spades include 7 through ace. Clubs and diamonds include 8 through ace.',
@@ -150,19 +150,6 @@ export function PanchTable({
     },
     [],
   );
-  function face(id: string) {
-    const card = cards.get(id);
-    return card ? (
-      <span
-        className={
-          card.suit === 'hearts' || card.suit === 'diamonds' ? 'panch-red' : ''
-        }
-      >
-        {card.rank}
-        <span>{symbols[card.suit]}</span>
-      </span>
-    ) : null;
-  }
   useEffect(() => {
     if (!s.resolved) return;
     const until = s.resolved.resolvedAt + 950;

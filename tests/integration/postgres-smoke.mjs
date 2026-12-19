@@ -334,3 +334,92 @@ assert.equal(query("select player_identity_rate('smoke',1,3600)"), 'f');
 console.log(
   'Identity smoke passed: legacy preservation, concurrent registration, availability, rolling renewal, recovery, rotation, revocation, expiry and rate limits.',
 );
+
+const sattiCode = '7K3X9ABH';
+assert.equal(
+  JSON.parse(
+    query(
+      `select room_create('${host}','satti-atthi','${sattiCode}','Satti smoke',3,'{}',gen_random_uuid(),false)`,
+    ),
+  ).code,
+  'INVALID_INPUT',
+);
+assert.equal(
+  JSON.parse(
+    query(
+      `select room_create('${host}','satti-atthi','${sattiCode}','Satti smoke',2,'{}',gen_random_uuid(),false)`,
+    ),
+  ).code,
+  'CREATED',
+);
+const sattiOp = (sql) => JSON.parse(query(sql));
+const sattiSnapshot = (actor) =>
+  sattiOp(`select room_snapshot('${actor}','${sattiCode}',false)`);
+assert.equal(
+  sattiOp(
+    `select room_manage_bot('${a}','${sattiCode}','add_bot','medium',null)`,
+  ).code,
+  'ACCESS_DENIED',
+);
+assert.equal(
+  sattiOp(
+    `select room_manage_bot('${host}','${sattiCode}','add_bot','medium',null)`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  sattiOp(`select room_admit('${a}','${sattiCode}',false,true)`).code,
+  'ROOM_FULL',
+);
+const satti = sattiSnapshot(host);
+const sattiBot = satti.players.find((p) => p.botDifficulty).id;
+assert.equal(satti.capacity, 2);
+const sattiStart = sattiOp(
+  `select game_commit('${host}','${sattiCode}','start',${satti.revision},null,0,null,null,null,
+  '{"stock":["HEARTS_7"]}','{"phase":"trump","active":"${sattiBot}","history":[]}',
+  '{"${host}":{"hand":[{"id":0,"card":"CLUBS_A"}]},"${sattiBot}":{"hand":[{"id":0,"card":"SPADES_A"}]}}',null,false)`,
+);
+assert.equal(sattiStart.code, 'OK');
+const playing = sattiSnapshot(host);
+assert.equal(playing.session.privateState.hand[0].card, 'CLUBS_A');
+assert.ok(!JSON.stringify(playing).includes('SPADES_A'));
+assert.ok(!JSON.stringify(playing).includes('HEARTS_7'));
+assert.equal(sattiSnapshot(a).code, 'ACCESS_DENIED');
+assert.equal(
+  query(
+    `select room_claim_bot('${host}','${sattiCode}','${playing.session.id}',0)`,
+  ),
+  't',
+);
+const commitSatti = () =>
+  sattiOp(`select game_commit_bot('${host}','${sattiBot}','${sattiCode}',${playing.revision},
+  '${playing.session.id}',0,gen_random_uuid(),'select_trump','{"type":"select_trump","suit":"clubs"}',
+  '{}','{"phase":"play","active":"${sattiBot}","history":[]}', '{}',null,300000,0)`)
+    .code;
+assert.equal(commitSatti(), 'OK');
+assert.equal(commitSatti(), 'CONFLICT');
+assert.equal(sattiSnapshot(host).session.version, 1);
+assert.equal(sattiSnapshot(host).session.publicState.phase, 'play');
+
+const sattiHumanCode = '7K3X9ABJ';
+assert.equal(
+  sattiOp(
+    `select room_create('${b}','satti-atthi','${sattiHumanCode}','Satti humans',2,'{}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+assert.equal(
+  sattiOp(`select room_admit('${a}','${sattiHumanCode}',false,true)`).code,
+  'JOINED',
+);
+assert.equal(
+  sattiOp(`select room_admit('${host}','${sattiHumanCode}',false,true)`).code,
+  'ROOM_FULL',
+);
+assert.equal(
+  sattiOp(`select room_admit('${a}','${sattiHumanCode}',false,true)`).code,
+  'ALREADY_MEMBER',
+);
+console.log(
+  'Satti Atthi smoke passed: two-seat capacity, human and bot admission, private snapshot boundaries, bot versioning and reconnection.',
+);

@@ -6,7 +6,11 @@ export type BotSeat = {
   botDifficulty?: Difficulty | null;
   lastSeen: string;
 };
-export function botTurn(state: PublicState, seats: BotSeat[], now: number) {
+export function botTurn(
+  state: Pick<PublicState, 'phase' | 'votes' | 'active'>,
+  seats: BotSeat[],
+  now: number,
+) {
   if (state.phase === 'vote') {
     return seats.find(
       (seat) => seat.botDifficulty && !state.votes.includes(seat.id),

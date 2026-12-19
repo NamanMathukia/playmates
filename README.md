@@ -81,3 +81,5 @@ Play the three-seat 2–3–5 card game after applying the Phase 2 migration. Se
 ### Practice and room bots
 
 Open [Do Teen Panch practice](http://localhost:3000/practice/do-teen-panch) for one player versus two configurable bots. In a private room, use **Add Bot** to fill either empty seat. See the [bot guide](docs/games/DO_TEEN_PANCH_BOTS.md) for setup, takeover behavior, and the local benchmark.
+
+[Satti Atthi (7–8)](docs/games/SATTI_ATTHI.md) is available for two players or one player and a bot after applying the game migration.

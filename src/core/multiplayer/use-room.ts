@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { newerSnapshot, type Snapshot } from './contracts';
 import { botSettings } from '@/core/bots/config';
+import { hasCardBots } from '@/games/catalogue';
 import { botTurn } from '@/games/do-teen-panch/bot-turn';
 import type { PublicState } from '@/games/do-teen-panch/definition';
 import { requestJson } from './http-client';
@@ -177,7 +178,7 @@ export function useRoom(initial: Snapshot) {
       document.removeEventListener('visibilitychange', visible);
     };
   }, [roomId, code]);
-  const session = room.gameSlug === 'do-teen-panch' ? room.session : null;
+  const session = hasCardBots(room.gameSlug) ? room.session : null;
   const seat = session
     ? botTurn(session.publicState as PublicState, room.players, now)
     : undefined;

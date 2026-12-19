@@ -1,0 +1,61 @@
+.satti-stacks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 60px));
+  gap: clamp(3px, 1.4vw, 12px);
+  margin-top: 8px;
+}
+.satti-stack {
+  position: relative;
+  min-width: 0;
+  min-height: 83px;
+}
+.satti-stack .panch-card {
+  width: 100%;
+}
+.satti-face,
+.satti-bottom {
+  width: 100%;
+}
+.satti-face {
+  position: relative;
+}
+.satti-layered {
+  position: absolute;
+  top: 16px;
+}
+.satti-fetch.button {
+  width: 100%;
+  min-height: 44px;
+  padding: 3px;
+  margin-top: 21px;
+  font-size: 0.78rem;
+}
+.satti-empty {
+  min-height: 64px;
+  border: 1px dashed #675779;
+  border-radius: 8px;
+}
+.satti button.panch-card:not(:disabled) {
+  outline: 2px solid var(--lime);
+}
+.satti-inspection,
+.satti-score {
+  background: #251e35;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+}
+.satti-inspection .panch-card {
+  margin: 8px 0;
+}
+.satti section[aria-label='Choose trump'] > button {
+  margin-top: 8px;
+}
+@media (max-width: 420px) {
+  .satti-stack .panch-card {
+    padding-inline: 1px;
+  }
+  .satti-stack .panch-card span span {
+    font-size: 1.17rem;
+  }
+}

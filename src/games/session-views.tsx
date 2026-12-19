@@ -1,12 +1,13 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { SattiTable } from './satti-atthi/table';
 import { PanchTable } from './do-teen-panch/table';
 import type { ComponentType } from 'react';
 import { Plus } from 'lucide-react';
 import { z } from 'zod';
 
-type ViewProps = {
+export type ViewProps = {
   publicState: unknown;
   privateState: unknown;
   busy: boolean;
@@ -72,4 +73,5 @@ export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
   {
     'multiplayer-test': CounterView,
     'do-teen-panch': PanchTable,
+    'satti-atthi': SattiTable,
   };

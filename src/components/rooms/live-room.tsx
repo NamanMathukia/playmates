@@ -26,7 +26,7 @@ import { useRoom } from '@/core/multiplayer/use-room';
 import { messageFor, RoomIssue } from '@/components/feedback/state';
 import { Avatar } from '@/components/ui/controls';
 import { GameArt } from '@/components/games/art';
-import type { Game } from '@/games/catalogue';
+import { hasCardBots, type Game } from '@/games/catalogue';
 import { botSettings } from '@/core/bots/config';
 import { AddBot, ManageBot } from './bot-controls';
 import { sessionViews } from '@/games/session-views';
@@ -161,7 +161,7 @@ export function LiveRoom({
       )}
       <div
         className={
-          playing && game.slug === 'do-teen-panch'
+          playing && hasCardBots(game.slug)
             ? 'room-grid panch-room'
             : 'room-grid'
         }
@@ -176,7 +176,7 @@ export function LiveRoom({
                   players={room.players.map((player) => ({
                     ...player,
                     takeover:
-                      game.slug === 'do-teen-panch' &&
+                      hasCardBots(game.slug) &&
                       !player.botDifficulty &&
                       now - Date.parse(player.lastSeen) >=
                         botSettings.takeoverMs,
@@ -186,7 +186,7 @@ export function LiveRoom({
                   react={(emoji) => void command({ op: 'react', emoji })}
                   busy={Boolean(busy)}
                   submit={(payload) => {
-                    const key = JSON.stringify(payload);
+                    const key = JSON.stringify([playing.version, payload]);
                     if (
                       action.current?.sessionId !== playing.id ||
                       action.current.key !== key
@@ -200,10 +200,9 @@ export function LiveRoom({
                       op: 'action',
                       sessionId: playing.id,
                       actionId: action.current.actionId,
-                      expectedVersion:
-                        game.slug === 'do-teen-panch'
-                          ? playing.version
-                          : undefined,
+                      expectedVersion: hasCardBots(game.slug)
+                        ? playing.version
+                        : undefined,
                       action: payload,
                     });
                   }}
@@ -212,7 +211,7 @@ export function LiveRoom({
                 <p role="alert">The game view is unavailable.</p>
               )}
               {host &&
-                (game.slug !== 'do-teen-panch' ||
+                (!hasCardBots(game.slug) ||
                   ['complete', 'abandoned'].includes(
                     (playing.publicState as { phase?: string })?.phase ?? '',
                   )) && (
@@ -223,7 +222,7 @@ export function LiveRoom({
                       void command({ op: 'end', sessionId: playing.id })
                     }
                   >
-                    {game.slug === 'do-teen-panch'
+                    {hasCardBots(game.slug)
                       ? 'Return to Lobby to Play Again'
                       : 'Return to Lobby'}
                   </button>
@@ -328,7 +327,7 @@ export function LiveRoom({
                 })}
               </ul>
               {host &&
-                game.slug === 'do-teen-panch' &&
+                hasCardBots(game.slug) &&
                 room.players.length < room.capacity && (
                   <AddBot
                     busy={Boolean(busy)}

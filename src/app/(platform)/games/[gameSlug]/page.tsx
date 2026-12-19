@@ -31,7 +31,9 @@ export default async function Details({
           <p className="lede">{game.description}</p>
           <div className="game-meta">
             <span>
-              <Users size={17} /> {game.min}–{game.max} players
+              <Users size={17} />{' '}
+              {game.min === game.max ? game.min : game.min + '–' + game.max}{' '}
+              players
             </span>
             <span>{categoryName(game.category)}</span>
             {game.duration && <span>{game.duration}</span>}
@@ -54,7 +56,9 @@ export default async function Details({
             <h2>
               {game.slug === 'do-teen-panch'
                 ? 'Play with friends'
-                : 'Host Game'}
+                : game.slug === 'satti-atthi'
+                  ? 'Play with a friend or bot'
+                  : 'Host Game'}
             </h2>
             <p>
               Create a private room. Invite friends or add bots in the lobby.

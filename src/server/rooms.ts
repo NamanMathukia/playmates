@@ -1,4 +1,5 @@
 import 'server-only';
+import { hasCardBots } from '@/games/catalogue';
 import type { z } from 'zod';
 import { database } from '@/lib/supabase/server';
 import {
@@ -168,7 +169,7 @@ export async function roomCommand(actor: string, code: string, input: Command) {
     let action: { type: string } | null = null;
     if (
       input.op === 'end' &&
-      room.gameSlug === 'do-teen-panch' &&
+      hasCardBots(room.gameSlug) &&
       room.session &&
       !['complete', 'abandoned'].includes(
         (room.session.publicState as { phase?: string })?.phase ?? '',
@@ -197,7 +198,7 @@ export async function roomCommand(actor: string, code: string, input: Command) {
       if (room.session?.id !== input.sessionId)
         return failure('SESSION_CHANGED');
       if (
-        room.gameSlug === 'do-teen-panch' &&
+        hasCardBots(room.gameSlug) &&
         input.expectedVersion !== room.session.version
       )
         return failure('CONFLICT');

@@ -12,7 +12,7 @@ export type Game = {
   name: string;
   description: string;
   category: (typeof categories)[number][0];
-  art: 'bluff' | 'mendikot' | 'rummy' | 'judgement' | 'lab' | 'panch';
+  art: 'bluff' | 'mendikot' | 'rummy' | 'judgement' | 'lab' | 'panch' | 'satti';
   min: number;
   max: number;
   availability: 'coming-soon' | 'development' | 'available';
@@ -28,6 +28,8 @@ export type Game = {
     value: number;
   }[];
 };
+export const hasCardBots = (slug: string) =>
+  slug === 'do-teen-panch' || slug === 'satti-atthi';
 export const catalogue: Game[] = [
   {
     identifier: 'GAME_001',
@@ -44,6 +46,20 @@ export const catalogue: Game[] = [
     difficulty: 'Medium',
     rules:
       'Three players, ten tricks, and targets of five, three and two. Choose trump after the deal and follow the effective suit. Both special sevens are trump.',
+  },
+  {
+    slug: 'satti-atthi',
+    name: 'Satti Atthi (7–8)',
+    category: 'cards',
+    art: 'satti',
+    min: 2,
+    max: 2,
+    availability: 'available',
+    duration: 'Flexible',
+    description:
+      'A two-player trick-taking game with layered cards, rotating targets, and blind exchanges.',
+    rules:
+      'The player with target 8 chooses trump and leads. Follow suit across hand and table, then play trump if you cannot follow suit. Covered cards turn face up after the trick. Score tricks minus target across as many rounds as both players agree to play.',
   },
   {
     slug: 'bluff',

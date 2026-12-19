@@ -104,8 +104,16 @@ describe('multiplayer contracts', () => {
     for (const game of catalogue) {
       expect(game.max).toBeGreaterThanOrEqual(game.min);
       expect(categories.map(([id]) => id)).toContain(game.category);
-      if (game.category === 'cards' && game.slug !== 'do-teen-panch')
-        expect(game.availability).toBe('coming-soon');
+      if (game.category === 'cards') {
+        const seats =
+          game.slug === 'satti-atthi'
+            ? 2
+            : game.slug === 'do-teen-panch'
+              ? 3
+              : null;
+        expect(game.availability).toBe(seats ? 'available' : 'coming-soon');
+        if (seats) expect([game.min, game.max]).toEqual([seats, seats]);
+      }
     }
   });
   it('validates actions and projects a private contribution separately', () => {

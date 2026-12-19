@@ -9,7 +9,7 @@ const palettes = {
   lab: ['#433527', '#f6cb72', '#fff1a4', '#4b3831', '✦'],
 } as const;
 export function GameArt({ art }: { art: Game['art'] }) {
-  if (art === 'panch')
+  if (art === 'panch' || art === 'satti')
     return (
       <svg className="game-art" aria-hidden="true" viewBox="0 0 320 166">
         <rect width="320" height="166" fill="#163b33" />
@@ -23,14 +23,16 @@ export function GameArt({ art }: { art: Game['art'] }) {
           strokeDasharray="4 7"
         />
         <text x="24" y="104" fill="#b5e5a9" fontSize="34" fontWeight="800">
-          2
+          {art === 'satti' ? '7' : '2'}
         </text>
         <text x="269" y="84" fill="#d7b5fa" fontSize="34" fontWeight="800">
-          5
+          {art === 'satti' ? '8' : '5'}
         </text>
-        <text x="153" y="149" fill="#ffd891" fontSize="23" fontWeight="800">
-          3
-        </text>
+        {art === 'panch' && (
+          <text x="153" y="149" fill="#ffd891" fontSize="23" fontWeight="800">
+            3
+          </text>
+        )}
         <g transform="translate(105 32) rotate(-15)">
           <rect width="72" height="95" rx="10" fill="#fff3dc" />
           <text x="15" y="60" fontSize="33" fill="#a83154">
