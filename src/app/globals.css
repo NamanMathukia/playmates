@@ -1138,3 +1138,37 @@ progress {
     scroll-behavior: auto !important;
   }
 }
+
+.avatar[data-color='mint'] {
+  background: #246257;
+  color: #effff8;
+}
+.avatar[data-color='amber'] {
+  background: #755315;
+  color: #fff7e0;
+}
+.avatar[data-color='rose'] {
+  background: #7b3857;
+  color: #fff2f9;
+}
+.identity-avatars {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.identity-avatars legend {
+  margin-bottom: 7px;
+}
+.identity-avatars .icon-button[aria-pressed='true'] {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+.identity-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.identity-checkbox input {
+  width: 20px;
+  min-height: auto;
+}

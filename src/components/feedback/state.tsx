@@ -30,7 +30,10 @@ const copy: Record<string, [string, string]> = {
     'Your seat was removed.',
     'You can join another room or host your own table.',
   ],
-  AUTH_REQUIRED: ['Please sign in again.', 'Your sign-in session has ended.'],
+  AUTH_REQUIRED: [
+    'Your player session has ended.',
+    'Your sign-in session has ended.',
+  ],
   GAME_UNAVAILABLE: [
     'This game isn’t available.',
     'Explore the game shelf for more options.',
@@ -109,7 +112,7 @@ export function RoomIssue({
             className="button primary"
             href={'/login' + (roomCode ? '?next=/room/' + roomCode : '')}
           >
-            Sign In <ArrowRight size={17} />
+            Continue to PlayMates <ArrowRight size={17} />
           </Link>
         ) : (
           <Link className="button primary" href="/join">

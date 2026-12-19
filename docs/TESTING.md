@@ -33,12 +33,12 @@ Playwright starts a separate app server on port 3100 with the local credentials 
 
 ## PostgreSQL smoke test
 
-A disposable plain PostgreSQL cluster can run `node tests/integration/postgres-smoke.mjs`. Set `PGPLAYMATES_SMOKE=disposable` and the appropriate `PGHOST`, `PGPORT`, `PGUSER` and `PGDATABASE`. The script creates minimal Auth and Realtime SQL fixtures and applies every migration. It checks concurrent final-seat admission, existing membership, unauthorized access, RLS and private projection isolation, host permissions and migration, readiness, expiry, and action idempotency. It requires a fresh database and cannot verify the hosted Auth or Realtime services.
+A disposable plain PostgreSQL cluster can run `node tests/integration/postgres-smoke.mjs`. Set `PGPLAYMATES_SMOKE=disposable` and the appropriate `PGHOST`, `PGPORT`, `PGUSER` and `PGDATABASE`. The script creates minimal Auth and Realtime SQL fixtures and applies every migration. It checks concurrent final-seat admission, existing membership, unauthorized access, RLS and private projection isolation, host permissions and migration, readiness, expiry, and action idempotency. It requires a fresh database and covers player migration, concurrent registrations, renewal, recovery and revocation.
 
-## Manual device and OAuth checks
+## Manual device and identity checks
 
-1. Enable the test game in your staging environment. Sign in with Google on a laptop and create a two-seat room.
-2. Open the invite on a separate mobile connection while signed out. Confirm the Google callback takes you directly into the lobby.
+1. Enable the test game in your staging environment. Create a username on a laptop and create a two-seat room.
+2. Open the invite on a separate mobile connection while signed out. Confirm choosing or recovering a username resumes the invitation.
 3. Open the same invite in a third account and verify the room-full page. Reopen the link in the existing second account and confirm it can enter.
 4. Ready up on the phone. Start from the laptop. Increment from each device and confirm both counts match.
 5. Refresh the phone and verify its seat, public count, and own contribution. Disable its network briefly, increment from the laptop, and reconnect the phone.

@@ -24,7 +24,13 @@ export function safeDestination(value: unknown) {
   if (typeof value !== 'string') return '/games';
   const match = /^\/room\/([a-zA-Z0-9]{8})$/.exec(value);
   const code = match && parseRoomCode(match[1]);
-  return code ? '/room/' + code : value === '/join' ? value : '/games';
+  if (code) return '/room/' + code;
+  if (
+    ['/join', '/profile', '/feedback'].includes(value) ||
+    /^\/games\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/host)?$/.test(value)
+  )
+    return value;
+  return '/games';
 }
 export const events = [
   'player_joined',
@@ -106,10 +112,12 @@ export type Snapshot = {
   me: string;
   expiresAt: string;
   configuration: Record<string, unknown>;
+  reaction?: { player: string; emoji: string; until: number } | null;
   players: {
     id: string;
     name: string;
     avatar: string | null;
+    avatarStyle?: string;
     seat: number;
     ready: boolean;
     lastSeen: string;

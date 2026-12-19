@@ -1,3 +1,4 @@
+import { SessionRenewal } from '@/components/identity/session-renewal';
 import { Footer, Header } from '@/components/layout/shell';
 import { Account } from '@/components/ui/controls';
 import { identity, profile } from '@/server/auth';
@@ -13,10 +14,11 @@ export default async function Platform({
       <Header
         account={
           account && (
-            <Account name={account.display_name} url={account.avatar_url} />
+            <Account name={account.username} style={account.avatar_style} />
           )
         }
       />
+      {user && <SessionRenewal />}
       <main id="main" className="platform">
         {children}
       </main>

@@ -261,7 +261,7 @@ export function LiveRoom({
                           <Bot size={20} />
                         </span>
                       ) : (
-                        <Avatar name={player.name} url={player.avatar} />
+                        <Avatar name={player.name} style={player.avatarStyle} />
                       )}
                       <div className="player-identity">
                         <strong>

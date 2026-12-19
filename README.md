@@ -2,11 +2,11 @@
 
 **Better Together.** PlayMates is a social multiplayer gaming platform. Friends can discover games, create a private table, and join from different devices with a single link.
 
-Phase 1 includes Google sign-in, a responsive game shelf, private lobbies, and an optional development room with an authoritative synchronized counter. Bluff, Mendikot, Rummy, and Judgement are marked coming soon.
+Phase 1 includes persistent usernames, a responsive game shelf, private lobbies, and an optional development room with an authoritative synchronized counter. Bluff, Mendikot, Rummy, and Judgement are marked coming soon.
 
 ## Start locally
 
-Use Node.js 22 or newer and npm. For real sign-in and multiplayer, use a Supabase project configured for Google OAuth. For isolated automated multiplayer tests, use the Supabase CLI with Docker.
+Use Node.js 22 or newer and npm. For real sign-in and multiplayer, use a PostgreSQL database exposed through Supabase. For isolated automated multiplayer tests, use the Supabase CLI with Docker.
 
 ```sh
 npm ci
@@ -16,19 +16,18 @@ npm run dev
 
 On Windows PowerShell, replace the copy command with `Copy-Item .env.example .env.local`. Open [PlayMates on localhost](http://localhost:3000). The public landing page works before you configure Supabase.
 
-| Variable                               | Purpose                                                                    |
-| -------------------------------------- | -------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Project API origin                                                         |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser Auth and Realtime key                                              |
-| `NEXT_PUBLIC_APP_URL`                  | Canonical origin used for invite URLs, OAuth, and mutation origin checks   |
-| `SUPABASE_SERVICE_ROLE_KEY`            | Server-only database credential for guarded room operations and game state |
-| `ENABLE_MULTIPLAYER_TEST_GAME`         | Set to `true` on a development deployment to enable the counter room       |
+| Variable                       | Purpose                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`     | Project API origin                                                         |
+| `NEXT_PUBLIC_APP_URL`          | Canonical origin used for invite URLs and mutation origin checks           |
+| `SUPABASE_SERVICE_ROLE_KEY`    | Server-only database credential for guarded room operations and game state |
+| `ENABLE_MULTIPLAYER_TEST_GAME` | Set to `true` on a development deployment to enable the counter room       |
 
-Apply the migrations and seed, configure Google OAuth, and register the production callback by following [Deployment](docs/DEPLOYMENT.md). This guide also covers GitHub import and Vercel.
+Apply the migrations and seed by following [Deployment](docs/DEPLOYMENT.md). This guide also covers GitHub import and Vercel.
 
 ## Stack and structure
 
-Next.js App Router, strict TypeScript, Tailwind CSS, Radix dropdown primitives, Motion, Lucide, Supabase Auth/PostgreSQL/Realtime, and Zod. The brand uses a lavender controller mark, local variable fonts, and original illustrations. Vitest covers domain logic and Playwright covers browser workflows.
+Next.js App Router, strict TypeScript, Tailwind CSS, Radix dropdown primitives, Motion, Lucide, Supabase PostgreSQL, and Zod. The brand uses a lavender controller mark, local variable fonts, and original illustrations. Vitest covers domain logic and Playwright covers browser workflows.
 
 ```text
 src/app/                         Marketing, authentication, platform routes, and API
@@ -45,7 +44,7 @@ docs/                            Architecture and deployment guides
 .github/workflows/               Continuous integration
 ```
 
-Room membership and lifecycle mutations serialize on a PostgreSQL room lock. The game engine calculates transitions on the server, and PostgreSQL atomically commits a versioned state and its public and private projections. Realtime carries invalidations. Browsers reconcile through authorized snapshots. See [Architecture](docs/ARCHITECTURE.md), [Multiplayer](docs/MULTIPLAYER.md), and [Security](docs/SECURITY.md).
+Room membership and lifecycle mutations serialize on a PostgreSQL room lock. The game engine calculates transitions on the server, and PostgreSQL atomically commits a versioned state and its public and private projections. Visible room clients reconcile through authenticated snapshots every 1.5 seconds. See [Player identity](docs/PLAYER_IDENTITY.md), [Architecture](docs/ARCHITECTURE.md), [Multiplayer](docs/MULTIPLAYER.md), and [Security](docs/SECURITY.md).
 
 ## Development commands
 
@@ -61,9 +60,9 @@ Room membership and lifecycle mutations serialize on a PostgreSQL room lock. The
 
 ## Troubleshooting
 
-- **Google returns to the wrong URL.** Match `NEXT_PUBLIC_APP_URL` to the URL you opened, and check both redirect allowlists in [Deployment](docs/DEPLOYMENT.md).
+- **Onboarding fails.** Check the database migrations, server credential, and canonical app origin.
 - **Test room is missing.** Set `ENABLE_MULTIPLAYER_TEST_GAME=true`, apply `supabase/seed.sql`, and restart or redeploy.
-- **Lobby shows Reconnecting.** Check that Realtime is available for the project, the migration policies exist, and your network allows WebSocket connections to Supabase.
+- **Lobby shows Reconnecting.** Check connectivity to the app and the server logs for the room snapshot endpoint.
 - **An invitation no longer joins.** The room may have expired, closed, or started. Create or request a fresh invite.
 - **Integration tests are skipped.** Set the local test variables in [Testing](docs/TESTING.md). The suite refuses to create users on a remote project.
 

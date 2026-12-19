@@ -39,6 +39,7 @@ export function PanchTable({
     id: string;
     name: string;
     avatar: string | null;
+    avatarStyle?: string;
     online?: boolean;
     botDifficulty?: Difficulty | null;
     takeover?: boolean;
@@ -271,7 +272,7 @@ export function PanchTable({
             ) : (
               <Avatar
                 name={name(p.id)}
-                url={players.find((x) => x.id === p.id)?.avatar}
+                style={players.find((x) => x.id === p.id)?.avatarStyle}
               />
             )}
             <strong>

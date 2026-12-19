@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr';
+import { sessionCookie } from '../../src/core/player/identity';
 import {
   expect,
   test,
@@ -23,20 +23,9 @@ test('private tables synchronize across independent browser sessions', async ({
     users.push(user);
     const context = await browser.newContext({ baseURL: origin });
     contexts.push(context);
-    const jar = new Map<string, string>();
-    const ssr = createServerClient(clients.url, clients.key, {
-      cookies: {
-        getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-        setAll: (values) => {
-          for (const { name, value } of values) jar.set(name, value);
-        },
-      },
-    });
-    const { error } = await ssr.auth.setSession(user.session);
-    if (error) throw error;
-    await context.addCookies(
-      [...jar].map(([name, value]) => ({ name, value, url: origin })),
-    );
+    await context.addCookies([
+      { name: sessionCookie, value: user.token, url: origin, httpOnly: true },
+    ]);
     return { page: await context.newPage(), context, user };
   }
   try {
@@ -52,7 +41,9 @@ test('private tables synchronize across independent browser sessions', async ({
     const invite = '/room/' + code;
     await b.page.goto(invite);
     await expect(b.page).toHaveURL(/\/lobby$/);
-    await expect(a.page.getByText('Guest Mate', { exact: true })).toBeVisible();
+    await expect(
+      a.page.getByText(b.user.username, { exact: true }),
+    ).toBeVisible();
     await c.page.goto(invite);
     await expect(
       c.page.getByRole('heading', { name: 'Oops! This table is packed.' }),
@@ -92,7 +83,7 @@ test('private tables synchronize across independent browser sessions', async ({
     const privateRows = await c.user.client
       .from('game_private_states')
       .select('*');
-    expect(privateRows.data).toEqual([]);
+    expect(privateRows.error).not.toBeNull();
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
     if (code)

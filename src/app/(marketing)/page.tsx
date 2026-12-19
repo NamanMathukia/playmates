@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { identity } from '@/server/auth';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -41,7 +43,8 @@ const features = [
   [Globe2, 'No downloads'],
   [Heart, 'Free to play'],
 ] as const;
-export default function Home() {
+export default async function Home() {
+  if (await identity()) redirect('/games');
   return (
     <>
       <section className="hero">

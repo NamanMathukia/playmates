@@ -10,8 +10,8 @@ export default async function Feedback() {
       {(await identity()) ? (
         <FeedbackForm />
       ) : (
-        <Link className="button primary mt-5" href="/login">
-          Sign In to Send Feedback
+        <Link className="button primary mt-5" href="/login?next=/feedback">
+          Choose a Username to Send Feedback
         </Link>
       )}
     </section>

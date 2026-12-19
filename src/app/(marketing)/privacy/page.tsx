@@ -6,10 +6,9 @@ export default function Privacy() {
       <h1>Privacy policy</h1>
       <h2>Your account</h2>
       <p>
-        Google verifies your identity when you sign in. PlayMates uses Supabase
-        Auth to manage your session and stores your display name, profile
-        picture, and account creation date. Your account page shows your Google
-        email.
+        PlayMates stores your username, avatar choice, and account creation
+        date. Our session and recovery systems store hashes of your browser
+        token and recovery key.
       </p>
       <h2>Your rooms</h2>
       <p>

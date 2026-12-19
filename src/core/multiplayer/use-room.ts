@@ -1,8 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
-import { cookieOptions, publishable, url } from '@/lib/supabase/settings';
-import { newerSnapshot, reactionEmoji, type Snapshot } from './contracts';
+import { newerSnapshot, type Snapshot } from './contracts';
 import { botSettings } from '@/core/bots/config';
 import { botTurn } from '@/games/do-teen-panch/bot-turn';
 import type { PublicState } from '@/games/do-teen-panch/definition';
@@ -42,24 +40,17 @@ export function useRoom(initial: Snapshot) {
   const roomId = initial.id,
     code = initial.roomCode;
   useEffect(() => {
-    if (!url || !publishable) return;
-    const client = createBrowserClient(url, publishable, { cookieOptions });
     let disposed = false,
-      subscribed = false,
       pending = false,
       dirty = false,
       stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let heartbeatPending = false;
     const route = '/api/rooms/' + code;
-    const channel = client.channel('room:' + roomId, {
-      config: { private: true },
-    });
     const acceptIssue = (result: string) => {
       if (terminalCodes.has(result)) {
         stopped = true;
         setIssue(result);
-        void client.removeChannel(channel);
       }
     };
     async function fetchRoom() {
@@ -91,11 +82,17 @@ export function useRoom(initial: Snapshot) {
                 (next.players.find((player) => player.id === next.hostId)
                   ?.name ?? 'A player') + ' is now hosting.',
               );
+            if (
+              next.reaction &&
+              next.reaction.until > Date.now() &&
+              next.reaction.until !== previous.reaction?.until
+            )
+              setReaction(next.reaction);
             latest.current = next;
             setRoom(next);
             setNow(Date.now());
           }
-          setConnection(subscribed ? 'live' : 'reconnecting');
+          setConnection('live');
         } while (dirty && !disposed && !stopped);
       } catch {
         if (!disposed)
@@ -155,32 +152,12 @@ export function useRoom(initial: Snapshot) {
       schedule();
       void heartbeat();
     };
-    channel
-      .on('broadcast', { event: 'reaction' }, ({ payload }) => {
-        if (
-          typeof payload?.player === 'string' &&
-          reactionEmoji.some((emoji) => emoji === payload.emoji)
-        )
-          setReaction({
-            player: payload.player,
-            emoji: payload.emoji,
-            until: Date.now() + 2500,
-          });
-      })
-      .on('broadcast', { event: '*' }, ({ event }) => {
-        if (event !== 'reaction') schedule();
-      })
-      .on('presence', { event: 'sync' }, schedule)
-      .subscribe((status) => {
-        if (disposed || stopped) return;
-        subscribed = status === 'SUBSCRIBED';
-        if (subscribed) {
-          void channel.track({ connected: true });
-          schedule();
-          void heartbeat();
-        } else setConnection(navigator.onLine ? 'reconnecting' : 'offline');
-      });
+    schedule();
     void heartbeat();
+    const updates = setInterval(() => {
+      if (navigator.onLine && document.visibilityState === 'visible')
+        schedule();
+    }, 1500);
     const clock = setInterval(() => setNow(Date.now()), 5000);
     const pulse = setInterval(() => {
       void heartbeat();
@@ -192,12 +169,12 @@ export function useRoom(initial: Snapshot) {
       disposed = true;
       refreshRef.current = () => {};
       clearInterval(clock);
+      clearInterval(updates);
       clearInterval(pulse);
       clearTimeout(timer);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       document.removeEventListener('visibilitychange', visible);
-      void client.removeChannel(channel);
     };
   }, [roomId, code]);
   const session = room.gameSlug === 'do-teen-panch' ? room.session : null;

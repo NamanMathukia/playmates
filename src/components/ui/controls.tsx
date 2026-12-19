@@ -1,9 +1,8 @@
 'use client';
 import { useFormStatus } from 'react-dom';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { signOut } from '@/server/auth-actions';
 export function Submit({
   children,
   pending,
@@ -20,30 +19,30 @@ export function Submit({
     </button>
   );
 }
-export function Avatar({ name, url }: { name: string; url?: string | null }) {
-  // The database admits only Google-hosted avatar URLs, so there is no user-controlled image proxy.
+export function Avatar({
+  name,
+  style,
+}: {
+  name: string;
+  style?: string | null;
+}) {
   return (
-    <span className="avatar">
-      {url && /^https:\/\/lh\d+\.googleusercontent\.com\//.test(url) ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={url}
-          alt=""
-          width={42}
-          height={42}
-          referrerPolicy="no-referrer"
-        />
-      ) : (
-        (Array.from(name)[0]?.toUpperCase() ?? 'P')
-      )}
+    <span className="avatar" data-color={style ?? 'violet'}>
+      {Array.from(name)[0]?.toUpperCase() ?? 'P'}
     </span>
   );
 }
-export function Account({ name, url }: { name: string; url?: string | null }) {
+export function Account({
+  name,
+  style,
+}: {
+  name: string;
+  style?: string | null;
+}) {
   return (
     <Menu.Root>
       <Menu.Trigger className="account" aria-label="Account menu">
-        <Avatar name={name} url={url} />
+        <Avatar name={name} style={style} />
         <ChevronDown size={15} />
       </Menu.Trigger>
       <Menu.Portal>
@@ -53,13 +52,6 @@ export function Account({ name, url }: { name: string; url?: string | null }) {
               <UserRound size={16} /> Profile
             </Link>
           </Menu.Item>
-          <form action={signOut}>
-            <Menu.Item asChild>
-              <button type="submit">
-                <LogOut size={16} /> Sign out
-              </button>
-            </Menu.Item>
-          </form>
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

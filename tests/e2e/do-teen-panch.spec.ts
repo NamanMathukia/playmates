@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr';
+import { sessionCookie } from '../../src/core/player/identity';
 import {
   expect,
   test,
@@ -23,20 +23,9 @@ test('three players finish two Do Teen Panch rounds with isolated hands', async 
     users.push(user);
     const context = await browser.newContext({ baseURL: origin });
     contexts.push(context);
-    const jar = new Map<string, string>();
-    const ssr = createServerClient(clients.url, clients.key, {
-      cookies: {
-        getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-        setAll: (values) => {
-          for (const { name, value } of values) jar.set(name, value);
-        },
-      },
-    });
-    const { error } = await ssr.auth.setSession(user.session);
-    if (error) throw error;
-    await context.addCookies(
-      [...jar].map(([name, value]) => ({ name, value, url: origin })),
-    );
+    await context.addCookies([
+      { name: sessionCookie, value: user.token, url: origin, httpOnly: true },
+    ]);
     return { page: await context.newPage(), context, user };
   }
 

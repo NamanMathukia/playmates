@@ -27,8 +27,6 @@ export default defineConfig({
       NEXT_PUBLIC_APP_URL: origin,
       ...(process.env.PLAYMATES_TEST_SUPABASE_URL && {
         NEXT_PUBLIC_SUPABASE_URL: process.env.PLAYMATES_TEST_SUPABASE_URL,
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-          process.env.PLAYMATES_TEST_PUBLISHABLE_KEY ?? '',
         SUPABASE_SERVICE_ROLE_KEY:
           process.env.PLAYMATES_TEST_SERVICE_ROLE_KEY ?? '',
         ENABLE_MULTIPLAYER_TEST_GAME: 'true',

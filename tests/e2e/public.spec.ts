@@ -36,9 +36,9 @@ test('landing, navigation, and authentication entry at supported widths', async 
   await page.getByRole('link', { name: 'Start Playing' }).first().click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole('button', { name: 'Continue with Google' }),
+    page.getByRole('button', { name: 'Continue to PlayMates' }),
   ).toBeVisible();
-  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible();
 });
 test('invalid invitation and missing page offer recovery', async ({ page }) => {
   await page.goto('/room/not-a-code');
@@ -49,20 +49,4 @@ test('invalid invitation and missing page offer recovery', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Lost a piece?' }),
   ).toBeVisible();
-});
-test('a root OAuth code is forwarded to the session callback', async ({
-  request,
-}) => {
-  const response = await request.get(
-    '/?code=test-oauth-code&next=https%3A%2F%2Fother.test',
-    {
-      maxRedirects: 0,
-    },
-  );
-  expect(response.status()).toBe(303);
-  const destination = new URL(response.headers()['location'], response.url());
-  expect(destination.origin).toBe(new URL(response.url()).origin);
-  expect(destination.pathname).toBe('/auth/callback');
-  expect(destination.search).toBe('?code=test-oauth-code');
-  expect(response.headers()['cache-control']).toContain('no-store');
 });

@@ -16,6 +16,7 @@ type ViewProps = {
     id: string;
     name: string;
     avatar: string | null;
+    avatarStyle?: string;
     online?: boolean;
     botDifficulty?: Difficulty | null;
     takeover?: boolean;

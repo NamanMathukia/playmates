@@ -1,3 +1,4 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 const testUrl = process.env.PLAYMATES_TEST_SUPABASE_URL;
@@ -11,11 +12,9 @@ export function testClients() {
     !publicKey ||
     !['127.0.0.1', 'localhost'].includes(new URL(testUrl).hostname)
   )
-    throw new Error('Test accounts require an isolated local Supabase stack.');
+    throw new Error('Tests require an isolated local Supabase stack.');
   const auth = { autoRefreshToken: false, persistSession: false };
   return {
-    url: testUrl,
-    key: publicKey,
     admin: createClient(testUrl, adminKey, { auth }),
     client: () => createClient(testUrl, publicKey, { auth }),
   };
@@ -24,28 +23,30 @@ export async function testUser(
   clients: ReturnType<typeof testClients>,
   name: string,
 ) {
-  const email = crypto.randomUUID() + '@playmates.example';
-  const password = crypto.randomUUID();
-  const { data, error } = await clients.admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: name },
-  });
-  if (error || !data.user)
-    throw new Error(error?.message ?? 'Test account unavailable');
-  const user = data.user;
-  const client = clients.client();
-  const { data: signed, error: signError } =
-    await client.auth.signInWithPassword({ email, password });
-  if (signError || !signed.session) {
-    await clients.admin.auth.admin.deleteUser(user.id);
-    throw new Error(signError?.message ?? 'Test session unavailable');
-  }
+  const hash = (value: string) =>
+    createHash('sha256').update(value).digest('hex');
+  const token = randomBytes(32).toString('base64url');
+  const id = randomUUID();
+  const username = 'p_' + id.replaceAll('-', '').slice(0, 16);
+  await clients.admin
+    .from('profiles')
+    .insert({
+      id,
+      username,
+      display_name: name,
+      recovery_hash: hash(randomUUID()),
+    })
+    .throwOnError();
+  await clients.admin
+    .from('player_sessions')
+    .insert({ player_id: id, token_hash: hash(token) })
+    .throwOnError();
   return {
-    id: user.id,
-    client,
-    session: signed.session,
-    delete: () => clients.admin.auth.admin.deleteUser(user.id),
+    id,
+    username,
+    token,
+    client: clients.client(),
+    delete: () =>
+      clients.admin.from('profiles').delete().eq('id', id).throwOnError(),
   };
 }

@@ -17,7 +17,7 @@ A retry with the same request UUID resolves to the existing room. Invitation cod
 ```mermaid
 flowchart TD
     A[Open invite or enter room code] --> B{Signed in?}
-    B -->|No| C[Google sign-in]
+    B -->|No| C[Choose or recover username]
     C --> B
     B -->|Yes| D[Submit admission POST]
     D --> E[PostgreSQL locks room row]
@@ -39,18 +39,15 @@ sequenceDiagram
     participant A as Browser A
     participant API as Next.js
     participant DB as PostgreSQL
-    participant R as Private Realtime
     participant B as Browser B
     A->>API: Submit action and action UUID
     API->>DB: Commit with expected version
-    DB-->>R: Broadcast invalidation
-    R-->>B: Event name
-    B->>API: Request snapshot
+    B->>API: Poll snapshot with session cookie
     API->>DB: Read authorized projections
     API-->>B: Return latest revision
 ```
 
-Realtime Broadcast sends event names and empty payloads. The room hook coalesces overlapping refreshes and ignores older revisions. Presence changes prompt a refresh. Authenticated heartbeats update persisted last-seen timestamps. The lobby derives offline indicators after 70 seconds and reconciles every 25 seconds while visible. Reconnect and tab visibility refresh immediately.
+Visible clients poll the authenticated snapshot API every 1.5 seconds. The room hook coalesces overlapping refreshes and ignores older revisions. Authenticated heartbeats update last-seen timestamps. Reconnect and tab visibility refresh immediately.
 
 The event vocabulary covers joins, leaves, readiness, removal, host changes, room updates, and session events. The UI derives disconnection from timestamps and receives a reconnect signal when a heartbeat resumes after the offline window.
 

@@ -10,8 +10,9 @@ export default async function Details({
 }: {
   params: Promise<{ gameSlug: string }>;
 }) {
-  await requireUser();
-  const game = getGame((await params).gameSlug);
+  const { gameSlug } = await params;
+  await requireUser('/games/' + gameSlug);
+  const game = getGame(gameSlug);
   if (!game) notFound();
   return (
     <div className="wrap section">

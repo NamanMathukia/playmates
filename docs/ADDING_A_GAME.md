@@ -11,4 +11,4 @@
 
 Import `makeDeck`, `shuffle`, and `deal` from `src/engines/card-engine/cards.ts` in the server game module. Keep the shuffled stock, hands, discard pile, turn, and scores in authoritative state. Expose the stock count, visible discard and turn in the public projection. Project only the current player's hand for that player. Use opaque card IDs to reference a card in a request, and check that the actor owns that card and that the move is legal before applying it.
 
-Reuse the current room admission, authentication, Realtime subscription, and commit APIs. The card library supplies deck mechanics. Each game's rules and ranking belong in its own module.
+Reuse the current room admission, authentication, snapshot, and commit APIs. The card library supplies deck mechanics. Each game's rules and ranking belong in its own module.

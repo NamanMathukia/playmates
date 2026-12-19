@@ -31,7 +31,7 @@ sequenceDiagram
   Server->>Database: Read authorized snapshot and server state
   Server->>Server: Validate action and project state
   Server->>Database: Commit under room lock and version checks
-  Database-->>Client: Private Realtime invalidation
+  Client->>Server: Poll authorized snapshot
   Client->>Server: Fetch authorized snapshot
 ```
 

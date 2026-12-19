@@ -14,15 +14,23 @@ if (process.env.PGPLAYMATES_SMOKE !== 'disposable')
   throw new Error(
     'Set PGPLAYMATES_SMOKE=disposable for a fresh disposable PostgreSQL cluster.',
   );
-file('tests/integration/postgres-fixture.sql');
-for (const migration of readdirSync('supabase/migrations').sort())
-  file('supabase/migrations/' + migration);
-file('supabase/seed.sql');
 const host = '11111111-1111-4111-8111-111111111111',
   a = '22222222-2222-4222-8222-222222222222',
   b = '33333333-3333-4333-8333-333333333333';
-query(
-  `insert into auth.users(id,raw_user_meta_data) values ('${host}','{"name":"Host"}'),('${a}','{"name":"Guest A"}'),('${b}','{"name":"Guest B"}')`,
+file('tests/integration/postgres-fixture.sql');
+for (const migration of readdirSync('supabase/migrations').sort()) {
+  if (migration.startsWith('20261219000700')) {
+    query(
+      `insert into auth.users(id,raw_user_meta_data) values ('${host}','{"name":"Host"}'),('${a}','{"name":"Guest A"}'),('${b}','{"name":"Guest A"}')`,
+    );
+  }
+  file('supabase/migrations/' + migration);
+}
+file('supabase/seed.sql');
+assert.equal(query('select count(*) from profiles'), '3');
+assert.equal(
+  query('select count(distinct lower(username)) from profiles'),
+  '3',
 );
 const create = `select room_create('${host}','multiplayer-test','7K3X9ABC','Smoke test',2,'{"target":5}','${host}',true)`;
 assert.equal(JSON.parse(query(create)).code, 'CREATED');
@@ -72,18 +80,16 @@ assert.equal(snapshot(host).session.version, 1);
 assert.deepEqual(snapshot(host).session.publicState, { count: 1 });
 assert.deepEqual(snapshot(host).session.privateState, { contribution: 0 });
 assert.deepEqual(snapshot(guest).session.privateState, { contribution: 1 });
-const asUser = (user, sql) =>
-  query(`set role authenticated; set request.jwt.claim.sub='${user}'; ${sql}`)
-    .split('\n')
-    .at(-1);
-assert.equal(asUser(guest, 'select count(*) from game_private_states'), '1');
-assert.equal(asUser(outsider, 'select count(*) from game_public_states'), '0');
-assert.equal(
-  query(
-    "select has_table_privilege('authenticated','game_server_states','SELECT')",
-  ),
-  'f',
-);
+for (const table of [
+  'game_private_states',
+  'game_public_states',
+  'game_server_states',
+  'player_sessions',
+])
+  assert.equal(
+    query(`select has_table_privilege('authenticated','${table}','SELECT')`),
+    'f',
+  );
 assert.equal(change(host, 'leave').code, 'OK');
 assert.equal(snapshot(guest).hostId, guest);
 query(
@@ -215,7 +221,7 @@ function commitBot(actor, next, type = 'play_card') {
   const current = botSnapshot();
   return JSON.parse(
     query(
-      `select game_commit_bot('${host}','${actor}','${botRoomCode}',${current.revision},'${botSession}',${current.session.version},gen_random_uuid(),'${type}','{}','${next}','${next}','{}',null,30000,0)`,
+      `select game_commit_bot('${host}','${actor}','${botRoomCode}',${current.revision},'${botSession}',${current.session.version},gen_random_uuid(),'${type}','{}','${next}','${next}','{}',null,300000,0)`,
     ),
   ).code;
 }
@@ -224,7 +230,7 @@ assert.equal(commitBot(realBot, nextBotState), 'OK');
 assert.equal(botSnapshot().session.version, 1);
 assert.equal(commitBot(a, nextBotState), 'CONFLICT');
 query(
-  `update room_players set last_seen_at=now()-interval '31 seconds' where room_id='${readyBots.id}' and user_id='${a}'`,
+  `update room_players set last_seen_at=now()-interval '301 seconds' where room_id='${readyBots.id}' and user_id='${a}'`,
 );
 assert.equal(commitBot(a, nextBotState), 'OK');
 query(
@@ -239,4 +245,92 @@ assert.equal(
 );
 console.log(
   'Bots smoke passed: host controls, atomic capacity, decision lease, permanent bot turns, takeover and reconnection.',
+);
+
+const identityCreates = await Promise.all(
+  ['PanchPlayer', 'panchplayer'].map(async (username, index) => {
+    const token = ['a', 'b'][index].repeat(64);
+    const sql = `select player_identity_create('${username}','mint',repeat('c',64),'${token}')`;
+    const { stdout } = await run('psql', [...args, '-c', sql]);
+    return { id: stdout.trim(), token };
+  }),
+);
+assert.equal(identityCreates.filter((result) => result.id).length, 1);
+const registered = identityCreates.find((row) => row.id);
+assert.equal(
+  query(`select count(*) from profiles where lower(username)='panchplayer'`),
+  '1',
+);
+assert.equal(
+  query(
+    "select player_username_availability(array['PANCHPLAYER','available_name'])",
+  ),
+  '{panchplayer}',
+);
+assert.equal(query("select valid_player_username('Bot_1')"), 'f');
+assert.equal(query("select valid_player_username('ab')"), 'f');
+assert.equal(query("select valid_player_username('valid_123')"), 't');
+assert.equal(query("select valid_player_username('bad name')"), 'f');
+assert.equal(
+  query("select player_recovery_lookup('PANCHPLAYER')->>'id'"),
+  registered.id,
+);
+assert.equal(
+  query(
+    `select player_identity_recover('${registered.id}',repeat('f',64),repeat('d',64),false)`,
+  ),
+  'f',
+);
+for (const elapsed of [1, 30, 180]) {
+  query(
+    `update player_sessions set renewed_at=now()-interval '${elapsed} days',expires_at=now()+interval '${365 - elapsed} days' where token_hash='${registered.token}'`,
+  );
+  assert.equal(
+    query(
+      `select player_session_renew('${registered.token}')>now()+interval '364 days'`,
+    ),
+    't',
+  );
+}
+assert.equal(
+  query(
+    `select player_identity_recover('${registered.id}',repeat('c',64),repeat('d',64),true)`,
+  ),
+  't',
+);
+assert.equal(
+  query(`select player_session_renew('${registered.token}') is null`),
+  't',
+);
+assert.equal(
+  query(
+    "select player_identity_manage(repeat('d',64),'regenerate',repeat('e',64))",
+  ),
+  't',
+);
+assert.equal(
+  query(
+    `select player_identity_recover('${registered.id}',repeat('c',64),repeat('f',64),false)`,
+  ),
+  'f',
+);
+assert.equal(
+  query(
+    `select player_identity_recover('${registered.id}',repeat('e',64),repeat('f',64),false)`,
+  ),
+  't',
+);
+assert.equal(
+  query("select player_identity_manage(repeat('d',64),'revoke_others',null)"),
+  't',
+);
+assert.equal(query("select player_session_renew(repeat('f',64)) is null"), 't');
+query(
+  "update player_sessions set expires_at=now()-interval '1 second' where token_hash=repeat('d',64)",
+);
+assert.equal(query("select player_session_renew(repeat('d',64)) is null"), 't');
+assert.equal(query("select player_identity_rate('smoke',1,3600)"), 't');
+assert.equal(query("select player_identity_rate('smoke',1,3600)"), 'f');
+console.log(
+  'Identity smoke passed: legacy preservation, concurrent registration, availability, rolling renewal, recovery, rotation, revocation, expiry and rate limits.',
 );

@@ -113,13 +113,12 @@ describe.skipIf(!testDatabase)(
           .from('game_private_states')
           .select('user_id')
           .eq('session_id', ready.session.id);
-        expect(privateQuery.error).toBeNull();
-        expect(privateQuery.data).toEqual([{ user_id: guest.id }]);
+        expect(privateQuery.error).not.toBeNull();
         const publicQuery = await outsider.client
           .from('game_public_states')
           .select('*')
           .eq('session_id', ready.session.id);
-        expect(publicQuery.data).toEqual([]);
+        expect(publicQuery.error).not.toBeNull();
         expect(
           (await guest.client.from('game_server_states').select('*')).error,
         ).not.toBeNull();

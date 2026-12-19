@@ -11,8 +11,9 @@ export default async function Host({
 }: {
   params: Promise<{ gameSlug: string }>;
 }) {
-  await requireUser();
-  const game = getGame((await params).gameSlug);
+  const { gameSlug } = await params;
+  await requireUser('/games/' + gameSlug + '/host');
+  const game = getGame(gameSlug);
   if (!game) notFound();
   if (game.availability === 'coming-soon')
     return <RoomIssue code="GAME_UNAVAILABLE" />;

@@ -1,6 +1,6 @@
 import 'server-only';
 import { appOrigin } from '@/lib/supabase/server';
-import { identity } from './auth';
+import { identity, renewSession } from './auth';
 import { z } from 'zod';
 const status: Record<string, number> = {
   CREATED: 201,
@@ -27,6 +27,9 @@ const status: Record<string, number> = {
   INVALID_INVITE: 400,
   AUTH_REQUIRED: 401,
   UNAVAILABLE: 503,
+  USERNAME_TAKEN: 409,
+  PLAYER_ACTIVE: 409,
+  RECOVERY_INVALID: 401,
   BOTS_SETUP_REQUIRED: 503,
 };
 export function respond<T extends { code: string }>(data: T) {
@@ -47,7 +50,15 @@ export async function endpoint(
       return respond({ code: 'ACCESS_DENIED' });
     const user = await identity();
     if (!user) return respond({ code: 'AUTH_REQUIRED' });
-    return await fn(user.id);
+    const response = await fn(user.id);
+    if (response.ok) {
+      try {
+        await renewSession(user);
+      } catch {
+        console.error('Player session renewal unavailable');
+      }
+    }
+    return response;
   } catch (error) {
     if (error instanceof SyntaxError || error instanceof z.ZodError)
       return respond({ code: 'INVALID_INPUT' });

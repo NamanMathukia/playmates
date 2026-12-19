@@ -25,3 +25,7 @@ where expires_at < now() - interval '7 days';
 ```
 
 Review feedback in the Supabase table editor. Establish a retention interval for messages, expired rooms and profiles before opening the site to a larger audience.
+
+## Player identity
+
+The identity migration preserves profile UUIDs and adds normalized username uniqueness, recovery hashes, session expiry and persistent throttling. See [Player identity](PLAYER_IDENTITY.md) for schema and migration notes.

@@ -22,7 +22,7 @@ Fetches use an unbiased random token at every difficulty. Hard falls back to Med
 
 ## Scheduling and takeover
 
-A visible room client wakes the server when a bot can act. The browser supplies no action, bot identity, or card. The server selects the actor from the current snapshot, claims a short lease for the session version, and runs the usual validated game transition. PostgreSQL rechecks membership, room expiry, version, control, and delay under the room lock before persisting it. Committed versions invalidate other viewers' snapshots through existing private Realtime channels.
+A visible room client wakes the server when a bot can act. The browser supplies no action, bot identity, or card. The server selects the actor from the current snapshot, claims a short lease for the session version, and runs the usual validated game transition. PostgreSQL rechecks membership, room expiry, version, control, and delay under the room lock before persisting it. Other viewers receive committed versions through authenticated snapshot polling.
 
 Heartbeats run every ten seconds. After thirty seconds without a human heartbeat, a Medium bot can act for that seat when another human has the room open. The first returning heartbeat restores human control under the same lock. Actions already committed still count. Permanent bot seats consent to continuing. A disconnected human's seat never supplies a vote. If everyone closes the room, no browser wakes the scheduler. Existing room expiry still applies.
 
@@ -38,7 +38,7 @@ npm run bots:bench
 npm run bots:bench -- --games=60 --rounds=4 --seed=235 --samples=16 --mix=hard,medium,easy
 ```
 
-Apply `supabase/migrations/20261219000600_room_bots.sql` through PlayMates' normal database migration workflow before deploying online bot play. The existing database and Realtime setup suffice. The bot system uses no external AI APIs, app connections, additional credentials, service accounts, or third-party setup.
+Apply `supabase/migrations/20261219000600_room_bots.sql` through PlayMates' normal database migration workflow before deploying online bot play. Apply all later migrations as well. The bot system uses no external AI APIs, app connections, additional credentials, service accounts, or third-party setup.
 
 The default benchmark rotates seats through five matchups and completes 100 games of two rounds per matchup. It uses a fixed sample budget and deterministic randomness for reproducible comparisons. Wall-clock timing is measured, while the search deadline is disabled for this deterministic run. To integrate another game, define its observation builder, legal candidate strategies and bot-turn selector, then dispatch its bot turns to its existing validated engine.
 
