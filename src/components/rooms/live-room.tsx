@@ -40,7 +40,8 @@ export function LiveRoom({
   invite: string;
 }) {
   const router = useRouter();
-  const { room, connection, issue, notice, now, refresh } = useRoom(initial);
+  const { room, connection, issue, notice, now, refresh, reaction } =
+    useRoom(initial);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -83,7 +84,7 @@ export function LiveRoom({
         return;
       }
       if (response.code !== 'OK') setError(messageFor(response.code));
-      refresh();
+      if (input.op !== 'react') refresh();
     } catch {
       setError(messageFor('UNAVAILABLE'));
     } finally {
@@ -155,7 +156,13 @@ export function LiveRoom({
           {error}
         </p>
       )}
-      <div className="room-grid">
+      <div
+        className={
+          playing && game.slug === 'do-teen-panch'
+            ? 'room-grid panch-room'
+            : 'room-grid'
+        }
+      >
         <div>
           {playing ? (
             <section className="form-panel counter-panel">
@@ -163,6 +170,12 @@ export function LiveRoom({
                 <GameView
                   publicState={playing.publicState}
                   privateState={playing.privateState}
+                  players={room.players.map((player) => ({
+                    ...player,
+                    online: now - new Date(player.lastSeen).getTime() < 70000,
+                  }))}
+                  reaction={reaction}
+                  react={(emoji) => void command({ op: 'react', emoji })}
                   busy={Boolean(busy)}
                   submit={(payload) => {
                     const key = JSON.stringify(payload);
@@ -179,6 +192,10 @@ export function LiveRoom({
                       op: 'action',
                       sessionId: playing.id,
                       actionId: action.current.actionId,
+                      expectedVersion:
+                        game.slug === 'do-teen-panch'
+                          ? playing.version
+                          : undefined,
                       action: payload,
                     });
                   }}
@@ -186,17 +203,23 @@ export function LiveRoom({
               ) : (
                 <p role="alert">The game view is unavailable.</p>
               )}
-              {host && (
-                <button
-                  className="button outline"
-                  disabled={Boolean(busy)}
-                  onClick={() =>
-                    void command({ op: 'end', sessionId: playing.id })
-                  }
-                >
-                  Return to Lobby
-                </button>
-              )}
+              {host &&
+                (game.slug !== 'do-teen-panch' ||
+                  ['complete', 'abandoned'].includes(
+                    (playing.publicState as { phase?: string })?.phase ?? '',
+                  )) && (
+                  <button
+                    className="button outline"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void command({ op: 'end', sessionId: playing.id })
+                    }
+                  >
+                    {game.slug === 'do-teen-panch'
+                      ? 'Return to Lobby to Play Again'
+                      : 'Return to Lobby'}
+                  </button>
+                )}
             </section>
           ) : (
             <section className="form-panel lobby-panel">

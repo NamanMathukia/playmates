@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { cookieOptions, publishable, url } from '@/lib/supabase/settings';
-import { newerSnapshot, type Snapshot } from './contracts';
+import { newerSnapshot, reactionEmoji, type Snapshot } from './contracts';
 import { requestJson } from './http-client';
 
 type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline';
@@ -17,12 +17,25 @@ const terminalCodes = new Set([
 export function useRoom(initial: Snapshot) {
   const [room, setRoom] = useState(initial);
   const [connection, setConnection] = useState<Connection>('connecting');
+  const [reaction, setReaction] = useState<{
+    player: string;
+    emoji: string;
+    until: number;
+  }>();
   const [issue, setIssue] = useState<string>();
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const latest = useRef(initial);
   const refreshRef = useRef<() => void>(() => {});
   const refresh = useCallback(() => refreshRef.current(), []);
+  useEffect(() => {
+    if (!reaction) return;
+    const timeout = setTimeout(
+      () => setReaction(undefined),
+      Math.max(0, reaction.until - Date.now()),
+    );
+    return () => clearTimeout(timeout);
+  }, [reaction]);
   const roomId = initial.id,
     code = initial.roomCode;
   useEffect(() => {
@@ -140,7 +153,20 @@ export function useRoom(initial: Snapshot) {
       void heartbeat();
     };
     channel
-      .on('broadcast', { event: '*' }, schedule)
+      .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+        if (
+          typeof payload?.player === 'string' &&
+          reactionEmoji.some((emoji) => emoji === payload.emoji)
+        )
+          setReaction({
+            player: payload.player,
+            emoji: payload.emoji,
+            until: Date.now() + 2500,
+          });
+      })
+      .on('broadcast', { event: '*' }, ({ event }) => {
+        if (event !== 'reaction') schedule();
+      })
       .on('presence', { event: 'sync' }, schedule)
       .subscribe((status) => {
         if (disposed || stopped) return;
@@ -171,5 +197,5 @@ export function useRoom(initial: Snapshot) {
       void client.removeChannel(channel);
     };
   }, [roomId, code]);
-  return { room, connection, issue, notice, now, refresh };
+  return { room, connection, issue, notice, now, refresh, reaction };
 }

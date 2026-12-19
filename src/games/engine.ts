@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { doTeenPanch } from './do-teen-panch/definition';
 import { counter } from './multiplayer-test';
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -51,4 +52,7 @@ export function defineGame<C, S extends Json, A extends { type: string }>(
 }
 export const gameEngines: Readonly<
   Record<string, ReturnType<typeof defineGame>>
-> = { 'multiplayer-test': defineGame(counter) };
+> = {
+  'multiplayer-test': defineGame(counter),
+  'do-teen-panch': defineGame(doTeenPanch),
+};

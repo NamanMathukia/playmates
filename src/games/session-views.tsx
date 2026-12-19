@@ -1,4 +1,6 @@
 'use client';
+import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { PanchTable } from './do-teen-panch/table';
 import type { ComponentType } from 'react';
 import { Plus } from 'lucide-react';
 import { z } from 'zod';
@@ -7,6 +9,14 @@ type ViewProps = {
   publicState: unknown;
   privateState: unknown;
   busy: boolean;
+  reaction?: { player: string; emoji: string };
+  react: (emoji: (typeof reactionEmoji)[number]) => void;
+  players: {
+    id: string;
+    name: string;
+    avatar: string | null;
+    online?: boolean;
+  }[];
   submit: (action: unknown) => void;
 };
 const publicCounter = z.object({
@@ -57,4 +67,5 @@ function CounterView({ publicState, privateState, busy, submit }: ViewProps) {
 export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
   {
     'multiplayer-test': CounterView,
+    'do-teen-panch': PanchTable,
   };

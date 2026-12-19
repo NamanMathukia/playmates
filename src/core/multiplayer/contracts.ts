@@ -50,7 +50,18 @@ export const createInput = z
   })
   .strict();
 const scope = { sessionId: z.uuid() };
+export const reactionEmoji = [
+  '😂',
+  '😎',
+  '😮',
+  '👏',
+  '🔥',
+  '😭',
+  '🤔',
+  '🙌',
+] as const;
 export const roomInput = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('react'), emoji: z.enum(reactionEmoji) }).strict(),
   z.object({ op: z.literal('ready'), ready: z.boolean() }).strict(),
   z.object({ op: z.literal('remove'), target: z.uuid() }).strict(),
   z.object({ op: z.literal('leave') }).strict(),
@@ -62,6 +73,7 @@ export const roomInput = z.discriminatedUnion('op', [
       op: z.literal('action'),
       ...scope,
       actionId: z.uuid(),
+      expectedVersion: z.number().int().nonnegative().optional(),
       action: z.unknown(),
     })
     .strict(),

@@ -1,0 +1,142 @@
+.panch {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  color: #fff7e9;
+}
+.panch header,
+.panch-seats,
+.panch-trick,
+.panch-hand {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.panch header {
+  justify-content: space-between;
+}
+.panch-seats > div {
+  flex: 1 1 95px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: #251e35;
+}
+.panch-seats [data-active='true'] {
+  outline: 1px solid #d9f697;
+}
+.panch-felt {
+  min-height: 173px;
+  padding: 14px;
+  text-align: center;
+  border: 2px solid #5e9877;
+  border-radius: 42px;
+  background: #173c31;
+}
+.panch-felt p {
+  color: #e8f8e1;
+}
+.panch-trick {
+  justify-content: center;
+  margin: 8px 0;
+}
+.panch-trick > div {
+  display: grid;
+  justify-items: center;
+}
+.panch-card {
+  background: #fff4df;
+  color: #201934;
+  border: 1px solid #a893b7;
+  border-radius: 8px;
+  width: clamp(43px, 6vw, 59px);
+  min-height: 64px;
+  padding: 4px;
+  font-weight: 850;
+  font-size: 1.13rem;
+  display: grid;
+  place-items: center;
+  line-height: 1.1;
+}
+.panch-card span span {
+  display: block;
+  font-size: 1.5rem;
+}
+.panch-card[aria-pressed='true'] {
+  outline: 3px solid #d9f697;
+  translate: 0 -4px;
+}
+.panch-card:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.panch-red {
+  color: #ac2347;
+}
+.panch-back {
+  background: #583a85;
+  color: #f0dbfb;
+  border: 3px double #e3cdf4;
+}
+.panch-hand {
+  margin: 10px 0;
+}
+.panch table {
+  width: 100%;
+  text-align: left;
+}
+.panch details summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+.panch dialog {
+  max-width: min(590px, 92vw);
+  max-height: 85dvh;
+  overflow: auto;
+  margin: auto;
+}
+.panch dialog li {
+  margin: 8px 0;
+}
+.panch dialog::backdrop {
+  background: #100b18ba;
+}
+.panch:fullscreen {
+  padding: max(16px, env(safe-area-inset-top));
+  background: #181120;
+  overflow: auto;
+}
+.panch section .actions {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .panch-seats > div {
+    flex-basis: 75px;
+    font-size: 0.75rem;
+  }
+  .panch-felt {
+    border-radius: 25px;
+  }
+  .panch-hand {
+    gap: 6px;
+  }
+}
+
+.panch-card[data-winning='true'] {
+  outline: 3px solid #f9db82;
+}
+.panch tr[data-target='true'] td:first-of-type {
+  color: #bdf3ab;
+}
+.panch-room {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+}
+@media (max-width: 820px) {
+  .panch-room {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

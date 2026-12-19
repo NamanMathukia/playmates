@@ -93,7 +93,7 @@ export function HostForm({ game }: { game: Game }) {
     const payload = {
       slug: game.slug,
       name: form.get('name'),
-      capacity: Number(form.get('capacity')),
+      capacity: game.min === game.max ? game.max : Number(form.get('capacity')),
       configuration: Object.fromEntries(
         (game.options ?? []).map((option) => [
           option.key,
@@ -136,19 +136,27 @@ export function HostForm({ game }: { game: Game }) {
         minLength={2}
         maxLength={50}
       />
-      <label htmlFor="capacity">Maximum players</label>
-      <select
-        id="capacity"
-        name="capacity"
-        defaultValue={Math.min(game.max, Math.max(game.min, 4))}
-      >
-        {Array.from(
-          { length: game.max - game.min + 1 },
-          (_, index) => index + game.min,
-        ).map((count) => (
-          <option key={count}>{count}</option>
-        ))}
-      </select>
+      {game.min === game.max ? (
+        <p>
+          Seats <strong>{game.max} players</strong>
+        </p>
+      ) : (
+        <>
+          <label htmlFor="capacity">Maximum players</label>
+          <select
+            id="capacity"
+            name="capacity"
+            defaultValue={Math.min(game.max, Math.max(game.min, 4))}
+          >
+            {Array.from(
+              { length: game.max - game.min + 1 },
+              (_, index) => index + game.min,
+            ).map((count) => (
+              <option key={count}>{count}</option>
+            ))}
+          </select>
+        </>
+      )}
       {game.options?.map((option) => (
         <label key={option.key}>
           {option.label}

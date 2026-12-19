@@ -5,9 +5,46 @@ const palettes = {
   mendikot: ['#153c3a', '#8ce6ba', '#dcf9a4', '#133e39', '♦'],
   rummy: ['#612a49', '#ffa283', '#ffe5ae', '#772c49', '♥'],
   judgement: ['#322950', '#a4a3fd', '#ece0ff', '#39276e', '♣'],
+  panch: ['#1c4136', '#a4e0a2', '#fff0cc', '#642d54', '♥'],
   lab: ['#433527', '#f6cb72', '#fff1a4', '#4b3831', '✦'],
 } as const;
 export function GameArt({ art }: { art: Game['art'] }) {
+  if (art === 'panch')
+    return (
+      <svg className="game-art" aria-hidden="true" viewBox="0 0 320 166">
+        <rect width="320" height="166" fill="#163b33" />
+        <ellipse
+          cx="160"
+          cy="84"
+          rx="137"
+          ry="64"
+          fill="none"
+          stroke="#85bd91"
+          strokeDasharray="4 7"
+        />
+        <text x="24" y="104" fill="#b5e5a9" fontSize="34" fontWeight="800">
+          2
+        </text>
+        <text x="269" y="84" fill="#d7b5fa" fontSize="34" fontWeight="800">
+          5
+        </text>
+        <text x="153" y="149" fill="#ffd891" fontSize="23" fontWeight="800">
+          3
+        </text>
+        <g transform="translate(105 32) rotate(-15)">
+          <rect width="72" height="95" rx="10" fill="#fff3dc" />
+          <text x="15" y="60" fontSize="33" fill="#a83154">
+            7♥
+          </text>
+        </g>
+        <g transform="translate(163 16) rotate(15)">
+          <rect width="72" height="95" rx="10" fill="#ebdcff" />
+          <text x="15" y="60" fontSize="33" fill="#281639">
+            7♠
+          </text>
+        </g>
+      </svg>
+    );
   const [background, pop, paper, ink, suit] = palettes[art];
   return (
     <svg viewBox="0 0 320 166" aria-hidden="true" className="game-art">

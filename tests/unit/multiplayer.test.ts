@@ -104,7 +104,7 @@ describe('multiplayer contracts', () => {
     for (const game of catalogue) {
       expect(game.max).toBeGreaterThanOrEqual(game.min);
       expect(categories.map(([id]) => id)).toContain(game.category);
-      if (game.category === 'cards')
+      if (game.category === 'cards' && game.slug !== 'do-teen-panch')
         expect(game.availability).toBe('coming-soon');
     }
   });

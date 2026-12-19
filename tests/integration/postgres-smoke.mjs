@@ -93,3 +93,54 @@ assert.equal(JSON.parse(query(admit(guest))).code, 'ROOM_EXPIRED');
 console.log(
   'PostgreSQL smoke passed: migrations, admission race, readiness, action replay, projections, RLS, host migration, expiration.',
 );
+
+const panch = '7K3X9ABF';
+const panchGame = query(
+  "select id from public.games where slug='do-teen-panch'",
+);
+assert.equal(
+  query(
+    "select min_players || ':' || max_players from public.games where slug='do-teen-panch'",
+  ),
+  '3:3',
+);
+assert.equal(
+  JSON.parse(
+    query(
+      `select room_create('${host}','do-teen-panch','${panch}','Panch smoke',2,'{}','77777777-7777-4777-8777-777777777778',false)`,
+    ),
+  ).code,
+  'INVALID_INPUT',
+);
+query(
+  `select room_create('${host}','do-teen-panch','${panch}','Panch smoke',3,'{}','77777777-7777-4777-8777-777777777779',false)`,
+);
+for (const player of [a, b])
+  query(`select room_admit('${player}','${panch}',false,true)`);
+const room = query(`select id from rooms where room_code='${panch}'`);
+const panchSession = query(
+  `insert into game_sessions(room_id,game_id,status) values ('${room}','${panchGame}','active') returning id`,
+).split(/\s+/)[0];
+query(`update rooms set status='playing' where id='${room}'`);
+for (const table of ['game_public_states', 'game_server_states'])
+  query(
+    `insert into ${table}(session_id,state,version) values ('${panchSession}','{"phase":"play","history":[]}',0)`,
+  );
+query(
+  `update room_players set membership_status='left',left_at=now() where room_id='${room}' and user_id='${b}'`,
+);
+assert.equal(
+  query(
+    `select state->>'phase' from game_public_states where session_id='${panchSession}'`,
+  ),
+  'abandoned',
+);
+assert.equal(
+  query(
+    `select result->>'status' from game_results where session_id='${panchSession}'`,
+  ),
+  'abandoned',
+);
+console.log(
+  'Do Teen Panch: fixed room capacity and atomic abandonment passed.',
+);

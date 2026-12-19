@@ -74,3 +74,7 @@ Phase 1 focuses on the platform and a development counter. Adding playable card 
 Rooms expire after 12 hours. Cleanup is operator-managed. Presence and host reconciliation depend on a connected client or a later visit, and backgrounded mobile browsers can delay heartbeats. Free-tier quotas apply to deployments. There is no scheduled cleanup, public matchmaking, or game-specific scoring in this phase.
 
 [Database](docs/DATABASE.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)
+
+## Do Teen Panch
+
+Play the three-seat 2–3–5 card game after applying the Phase 2 migration. See the [rules](docs/games/DO_TEEN_PANCH.md), [architecture](docs/games/DO_TEEN_PANCH_ARCHITECTURE.md), and [testing instructions](docs/games/DO_TEEN_PANCH_TESTING.md).

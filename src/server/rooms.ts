@@ -111,6 +111,12 @@ export async function createRoom(
   return failure('UNAVAILABLE');
 }
 export async function roomCommand(actor: string, code: string, input: Command) {
+  if (input.op === 'react')
+    return rpc('room_react', {
+      p_actor: actor,
+      p_code: code,
+      p_emoji: input.emoji,
+    });
   if (
     input.op === 'ready' ||
     input.op === 'remove' ||
@@ -136,8 +142,23 @@ export async function roomCommand(actor: string, code: string, input: Command) {
     const context = { actor, players: room.players.map((player) => player.id) };
     let projection = null;
     let action: { type: string } | null = null;
-    if (input.op === 'start' && room.status === 'lobby')
+    if (
+      input.op === 'end' &&
+      room.gameSlug === 'do-teen-panch' &&
+      room.session &&
+      !['complete', 'abandoned'].includes(
+        (room.session.publicState as { phase?: string })?.phase ?? '',
+      )
+    )
+      return failure('INVALID_ACTION');
+    if (input.op === 'start' && room.status === 'lobby') {
+      if (
+        room.players.length < room.minimum ||
+        room.players.some((p) => !p.ready)
+      )
+        return failure('NOT_READY');
       projection = engine.start(room.configuration, context);
+    }
     if (input.op === 'action') {
       const { data: existing, error: lookupError } = await database()
         .from('game_actions')
@@ -151,6 +172,11 @@ export async function roomCommand(actor: string, code: string, input: Command) {
       if (existing) return failure('OK');
       if (room.session?.id !== input.sessionId)
         return failure('SESSION_CHANGED');
+      if (
+        room.gameSlug === 'do-teen-panch' &&
+        input.expectedVersion !== room.session.version
+      )
+        return failure('CONFLICT');
       const { data, error } = await database()
         .from('game_server_states')
         .select('state,version')
