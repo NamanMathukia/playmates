@@ -1,4 +1,5 @@
 'use client';
+import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { PanchTable } from './do-teen-panch/table';
 import type { ComponentType } from 'react';
@@ -16,6 +17,8 @@ type ViewProps = {
     name: string;
     avatar: string | null;
     online?: boolean;
+    botDifficulty?: Difficulty | null;
+    takeover?: boolean;
   }[];
   submit: (action: unknown) => void;
 };

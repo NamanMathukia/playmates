@@ -39,13 +39,25 @@ export default async function Details({
       </div>
       {game.availability !== 'coming-soon' && (
         <div className="mode-grid">
+          {game.slug === 'do-teen-panch' && (
+            <Link className="mode" href="/practice/do-teen-panch">
+              <h2>Play against bots</h2>
+              <p>Play privately on this device with two configurable bots.</p>
+            </Link>
+          )}
           <Link
             className="mode host-mode"
             href={'/games/' + game.slug + '/host'}
           >
             <Plus size={28} />
-            <h2>Host Game</h2>
-            <p>Create a private room and invite friends.</p>
+            <h2>
+              {game.slug === 'do-teen-panch'
+                ? 'Play with friends'
+                : 'Host Game'}
+            </h2>
+            <p>
+              Create a private room. Invite friends or add bots in the lobby.
+            </p>
             <ArrowRight size={20} />
           </Link>
           <Link className="mode" href={'/join?game=' + game.slug}>

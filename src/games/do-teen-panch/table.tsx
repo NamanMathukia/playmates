@@ -1,4 +1,6 @@
 'use client';
+import { Bot, Check } from 'lucide-react';
+import type { Difficulty } from '@/core/bots/config';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -38,9 +40,11 @@ export function PanchTable({
     name: string;
     avatar: string | null;
     online?: boolean;
+    botDifficulty?: Difficulty | null;
+    takeover?: boolean;
   }[];
   reaction?: { player: string; emoji: string };
-  react: (emoji: (typeof reactionEmoji)[number]) => void;
+  react?: (emoji: (typeof reactionEmoji)[number]) => void;
 }) {
   const s = publicState as PublicState,
     mine = (privateState ?? {
@@ -197,6 +201,10 @@ export function PanchTable({
       : s.phase === 'play' && s.active === mine.id && s.trump
         ? legalCards(mine.hand, s.trick[0]?.card, s.trump)
         : [];
+  const activePlayer = players.find((player) => player.id === s.active);
+  const thinking = Boolean(
+    activePlayer?.botDifficulty || activePlayer?.takeover,
+  );
   const final = s.phase === 'complete' || s.phase === 'abandoned';
   return (
     <div className="panch" ref={surface}>
@@ -256,10 +264,16 @@ export function PanchTable({
             key={p.id}
             data-active={!final && (resolved?.winner ?? s.active) === p.id}
           >
-            <Avatar
-              name={name(p.id)}
-              url={players.find((x) => x.id === p.id)?.avatar}
-            />
+            {players.find((member) => member.id === p.id)?.botDifficulty ? (
+              <span className="avatar">
+                <Bot size={20} />
+              </span>
+            ) : (
+              <Avatar
+                name={name(p.id)}
+                url={players.find((x) => x.id === p.id)?.avatar}
+              />
+            )}
             <strong>
               {reaction?.player === p.id && (
                 <span aria-live="polite">{reaction.emoji} </span>
@@ -269,8 +283,14 @@ export function PanchTable({
             </strong>
             <span>
               Target {p.target} · {p.remaining} cards{' '}
-              {players.find((m) => m.id === p.id)?.online === false &&
-                ' · Offline'}
+              {players.find((m) => m.id === p.id)?.takeover
+                ? ' · Bot takeover'
+                : players.find((m) => m.id === p.id)?.botDifficulty
+                  ? ' · Bot ' +
+                    players.find((m) => m.id === p.id)?.botDifficulty
+                  : players.find((m) => m.id === p.id)?.online === false
+                    ? ' · Offline'
+                    : ''}
             </span>
           </div>
         ))}
@@ -330,14 +350,14 @@ export function PanchTable({
                 s.remaining +
                 ' remaining'
               : s.phase === 'play'
-                ? name(s.active) + ' to play'
+                ? name(s.active) + (thinking ? ' is thinking…' : ' to play')
                 : s.phase === 'vote'
                   ? 'Round complete'
                   : s.phase === 'abandoned'
                     ? 'Game abandoned'
                     : 'Final results'}
         </p>
-        {players.find((p) => p.id === s.active)?.online === false && !final && (
+        {!thinking && activePlayer?.online === false && !final && (
           <p>Waiting for your mate to reconnect…</p>
         )}
         {s.phase === 'play' && s.resolved && (
@@ -360,11 +380,13 @@ export function PanchTable({
           {suits.map((suit) => (
             <button
               key={suit}
-              className="button outline compact"
+              className="button outline compact panch-trump-choice"
               aria-pressed={picked === suit}
+              disabled={busy}
               onClick={() => select(suit)}
             >
               {symbols[suit]} {suit}
+              <Check size={16} aria-hidden="true" />
             </button>
           ))}
           <button
@@ -466,18 +488,20 @@ export function PanchTable({
           )}
         </section>
       )}
-      <div className="actions" aria-label="Reactions">
-        {reactionEmoji.map((emoji) => (
-          <button
-            className="button outline compact"
-            key={emoji}
-            disabled={busy}
-            onClick={() => react(emoji)}
-          >
-            {emoji}
-          </button>
-        ))}
-      </div>
+      {react && (
+        <div className="actions" aria-label="Reactions">
+          {reactionEmoji.map((emoji) => (
+            <button
+              className="button outline compact"
+              key={emoji}
+              disabled={busy}
+              onClick={() => react(emoji)}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
       <details open={s.phase === 'vote' || final || undefined}>
         <summary>Scoreboard</summary>
         <table>

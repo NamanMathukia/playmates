@@ -64,6 +64,10 @@ const copy: Record<string, [string, string]> = {
     'The table changed while you were acting.',
     'Try again with the latest room state.',
   ],
+  BOTS_SETUP_REQUIRED: [
+    'Online bots need the room-bots database migration. Ask the app administrator to apply it.',
+    'Try Add Bot again after the database update.',
+  ],
   UNAVAILABLE: [
     'The table isn’t responding.',
     'Check your connection and try again.',

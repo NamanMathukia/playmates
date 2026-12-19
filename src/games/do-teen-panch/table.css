@@ -140,3 +140,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.panch .button.panch-trump-choice[aria-pressed='true'] {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--bg);
+}
+
+.panch-trump-choice[aria-pressed='false'] svg {
+  visibility: hidden;
+}

@@ -1,4 +1,5 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomIndex } from '@/core/bots/random';
+const randomUUID = () => globalThis.crypto.randomUUID();
 
 export const suits = ['clubs', 'diamonds', 'hearts', 'spades'] as const;
 export const ranks = [
@@ -100,7 +101,7 @@ export function validDeck(
 export function shuffle<T>(cards: readonly T[]): T[] {
   const result = [...cards];
   for (let index = result.length - 1; index > 0; index--) {
-    const other = randomInt(index + 1);
+    const other = randomIndex(index + 1);
     [result[index], result[other]] = [result[other], result[index]];
   }
   return result;

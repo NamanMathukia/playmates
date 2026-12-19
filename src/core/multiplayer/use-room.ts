@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { cookieOptions, publishable, url } from '@/lib/supabase/settings';
 import { newerSnapshot, reactionEmoji, type Snapshot } from './contracts';
+import { botSettings } from '@/core/bots/config';
+import { botTurn } from '@/games/do-teen-panch/bot-turn';
+import type { PublicState } from '@/games/do-teen-panch/definition';
 import { requestJson } from './http-client';
 
 type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline';
@@ -181,7 +184,7 @@ export function useRoom(initial: Snapshot) {
     const clock = setInterval(() => setNow(Date.now()), 5000);
     const pulse = setInterval(() => {
       void heartbeat();
-    }, 25000);
+    }, botSettings.heartbeatMs);
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     document.addEventListener('visibilitychange', visible);
@@ -197,5 +200,65 @@ export function useRoom(initial: Snapshot) {
       void client.removeChannel(channel);
     };
   }, [roomId, code]);
+  const session = room.gameSlug === 'do-teen-panch' ? room.session : null;
+  const seat = session
+    ? botTurn(session.publicState as PublicState, room.players, now)
+    : undefined;
+  const due =
+    session?.updatedAt && seat && seat.id !== room.me
+      ? Math.max(
+          Date.parse(session.updatedAt) + botSettings.delayMs,
+          seat.botDifficulty
+            ? 0
+            : Date.parse(seat.lastSeen) + botSettings.takeoverMs,
+        )
+      : null;
+  const sessionId = session?.id;
+  const sessionVersion = session?.version;
+  const seatHeartbeat = room.players.find(
+    (player) => player.id === room.me,
+  )?.lastSeen;
+  useEffect(() => {
+    if (due === null || !sessionId || issue || connection === 'offline') return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let attempts = 0;
+    function tick() {
+      if (stopped || !navigator.onLine || document.visibilityState === 'hidden')
+        return;
+      void requestJson<{ code: string }>('/api/rooms/' + code, {
+        op: 'bot_tick',
+      })
+        .then(() => {
+          if (!stopped) refresh();
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!stopped && ++attempts < 4) timer = setTimeout(tick, 2500);
+        });
+    }
+    function wake() {
+      if (document.visibilityState === 'visible') {
+        clearTimeout(timer);
+        timer = setTimeout(tick, Math.max(50, (due ?? 0) - Date.now()));
+      }
+    }
+    wake();
+    document.addEventListener('visibilitychange', wake);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', wake);
+    };
+  }, [
+    code,
+    connection,
+    due,
+    issue,
+    refresh,
+    sessionId,
+    sessionVersion,
+    seatHeartbeat,
+  ]);
   return { room, connection, issue, notice, now, refresh, reaction };
 }

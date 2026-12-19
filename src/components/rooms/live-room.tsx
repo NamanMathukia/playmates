@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  Bot,
   Check,
   Copy,
   Crown,
@@ -26,6 +27,8 @@ import { messageFor, RoomIssue } from '@/components/feedback/state';
 import { Avatar } from '@/components/ui/controls';
 import { GameArt } from '@/components/games/art';
 import type { Game } from '@/games/catalogue';
+import { botSettings } from '@/core/bots/config';
+import { AddBot, ManageBot } from './bot-controls';
 import { sessionViews } from '@/games/session-views';
 
 export function LiveRoom({
@@ -172,6 +175,11 @@ export function LiveRoom({
                   privateState={playing.privateState}
                   players={room.players.map((player) => ({
                     ...player,
+                    takeover:
+                      game.slug === 'do-teen-panch' &&
+                      !player.botDifficulty &&
+                      now - Date.parse(player.lastSeen) >=
+                        botSettings.takeoverMs,
                     online: now - new Date(player.lastSeen).getTime() < 70000,
                   }))}
                   reaction={reaction}
@@ -248,7 +256,13 @@ export function LiveRoom({
                     now - new Date(player.lastSeen).getTime() < 70000;
                   return (
                     <li className="player-row" key={index}>
-                      <Avatar name={player.name} url={player.avatar} />
+                      {player.botDifficulty ? (
+                        <span className="avatar">
+                          <Bot size={20} />
+                        </span>
+                      ) : (
+                        <Avatar name={player.name} url={player.avatar} />
+                      )}
                       <div className="player-identity">
                         <strong>
                           {player.name}
@@ -256,7 +270,11 @@ export function LiveRoom({
                         </strong>
                         <span className="player-status">
                           <i data-online={online} />
-                          {online ? 'Online' : 'Offline'}
+                          {player.botDifficulty
+                            ? 'Bot · ' + player.botDifficulty
+                            : online
+                              ? 'Online'
+                              : 'Offline'}
                         </span>
                       </div>
                       {player.id === room.hostId && (
@@ -275,28 +293,48 @@ export function LiveRoom({
                           'Not ready'
                         )}
                       </span>
-                      {host && player.id !== room.me && (
-                        <button
-                          className="icon-button"
-                          title={'Remove ' + player.name}
-                          aria-label={'Remove ' + player.name}
-                          disabled={Boolean(busy)}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                'Remove ' + player.name + ' from this room?',
-                              )
-                            )
-                              void command({ op: 'remove', target: player.id });
-                          }}
-                        >
-                          <UserMinus size={17} />
-                        </button>
+                      {host && player.botDifficulty && (
+                        <ManageBot
+                          player={player}
+                          busy={Boolean(busy)}
+                          submit={(input) => void command(input)}
+                        />
                       )}
+                      {host &&
+                        !player.botDifficulty &&
+                        player.id !== room.me && (
+                          <button
+                            className="icon-button"
+                            title={'Remove ' + player.name}
+                            aria-label={'Remove ' + player.name}
+                            disabled={Boolean(busy)}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  'Remove ' + player.name + ' from this room?',
+                                )
+                              )
+                                void command({
+                                  op: 'remove',
+                                  target: player.id,
+                                });
+                            }}
+                          >
+                            <UserMinus size={17} />
+                          </button>
+                        )}
                     </li>
                   );
                 })}
               </ul>
+              {host &&
+                game.slug === 'do-teen-panch' &&
+                room.players.length < room.capacity && (
+                  <AddBot
+                    busy={Boolean(busy)}
+                    submit={(input) => void command(input)}
+                  />
+                )}
               <p role="status" className="room-notice">
                 {notice}
               </p>

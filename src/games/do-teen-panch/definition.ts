@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { shuffled } from '@/core/bots/random';
 import { z } from 'zod';
-import { deal, shuffle } from '@/engines/card-engine/cards';
+import { deal } from '@/engines/card-engine/cards';
 import {
   deck,
   suitSchema,
@@ -59,6 +59,7 @@ const state = z.object({
   tokens: z.record(z.string(), z.string()),
   pending: z.string().nullable(),
   votes: z.array(z.string()),
+  knowledge: z.record(z.string(), z.record(z.string(), z.string())).optional(),
 });
 export type State = z.infer<typeof state>;
 const action = z.discriminatedUnion('type', [
@@ -82,7 +83,10 @@ type Random = {
   token: () => string;
   now?: () => number;
 };
-const defaultRandom = { shuffle, token: randomUUID };
+const defaultRandom = {
+  shuffle: shuffled,
+  token: () => globalThis.crypto.randomUUID(),
+};
 function round(
   players: State['players'],
   history: State['history'],
@@ -225,12 +229,22 @@ export function createGame(random: Random = defaultRandom) {
         if (a.card !== s.pending)
           me.hand = [...me.hand.filter((c) => c !== a.card), s.pending];
         owing.hand.push(a.card);
+        // A later exchange can move a known card. Discard observations about either hand.
+        s.knowledge ??= {};
+        for (const known of Object.values(s.knowledge)) {
+          for (const [card, id] of Object.entries(known)) {
+            if (id === owing.id || id === actor) delete known[card];
+          }
+        }
+        (s.knowledge[actor] ??= {})[a.card] = owing.id;
         s.queue.shift();
         advance(s, random);
       } else if (a.type === 'play_card' && s.phase === 'play' && s.trump) {
         if (!legalCards(me.hand, s.trick[0]?.card, s.trump).includes(a.card))
           return null;
         me.hand = me.hand.filter((c) => c !== a.card);
+        for (const known of Object.values(s.knowledge ?? {}))
+          delete known[a.card];
         s.trick.push({ player: actor, card: a.card });
         if (s.trick.length === 3) {
           const won = winner(s.trick, s.trump);

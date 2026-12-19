@@ -8,6 +8,7 @@ import {
 } from '@/core/multiplayer/contracts';
 import { gameEngines } from '@/games/engine';
 import { devEnabled, getGame } from './games';
+import { runBotTurn } from './bot-turns';
 import { generateRoomCode } from './codes';
 
 type Result = {
@@ -111,6 +112,29 @@ export async function createRoom(
   return failure('UNAVAILABLE');
 }
 export async function roomCommand(actor: string, code: string, input: Command) {
+  if (input.op === 'bot_tick') {
+    const room = await getRoom(actor, code);
+    return isSnapshot(room) ? runBotTurn(room) : room;
+  }
+  if (
+    input.op === 'add_bot' ||
+    input.op === 'remove_bot' ||
+    input.op === 'configure_bot'
+  ) {
+    const { data, error } = await database().rpc('room_manage_bot', {
+      p_actor: actor,
+      p_code: code,
+      p_op: input.op,
+      p_difficulty: input.op === 'remove_bot' ? null : input.difficulty,
+      p_target: input.op === 'add_bot' ? null : input.target,
+    });
+    if (error?.code === 'PGRST202') return failure('BOTS_SETUP_REQUIRED');
+    if (error)
+      throw new Error(
+        'Database operation failed: room_manage_bot (' + error.code + ')',
+      );
+    return data as Result;
+  }
   if (input.op === 'react')
     return rpc('room_react', {
       p_actor: actor,

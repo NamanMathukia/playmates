@@ -27,6 +27,7 @@ const status: Record<string, number> = {
   INVALID_INVITE: 400,
   AUTH_REQUIRED: 401,
   UNAVAILABLE: 503,
+  BOTS_SETUP_REQUIRED: 503,
 };
 export function respond<T extends { code: string }>(data: T) {
   return Response.json(data, {

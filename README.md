@@ -78,3 +78,7 @@ Rooms expire after 12 hours. Cleanup is operator-managed. Presence and host reco
 ## Do Teen Panch
 
 Play the three-seat 2–3–5 card game after applying the Phase 2 migration. See the [rules](docs/games/DO_TEEN_PANCH.md), [architecture](docs/games/DO_TEEN_PANCH_ARCHITECTURE.md), and [testing instructions](docs/games/DO_TEEN_PANCH_TESTING.md).
+
+### Practice and room bots
+
+Open [Do Teen Panch practice](http://localhost:3000/practice/do-teen-panch) for one player versus two configurable bots. In a private room, use **Add Bot** to fill either empty seat. See the [bot guide](docs/games/DO_TEEN_PANCH_BOTS.md) for setup, takeover behavior, and the local benchmark.

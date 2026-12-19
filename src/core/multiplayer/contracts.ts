@@ -1,3 +1,4 @@
+import { difficulties, type Difficulty } from '@/core/bots/config';
 import { z } from 'zod';
 
 export const codePattern = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
@@ -61,6 +62,18 @@ export const reactionEmoji = [
   '🙌',
 ] as const;
 export const roomInput = z.discriminatedUnion('op', [
+  z.strictObject({
+    op: z.literal('add_bot'),
+    difficulty: z.enum(difficulties),
+  }),
+  z.strictObject({
+    op: z.literal('configure_bot'),
+    difficulty: z.enum(difficulties),
+    target: z.uuid(),
+  }),
+  z.strictObject({ op: z.literal('remove_bot'), target: z.uuid() }),
+  z.strictObject({ op: z.literal('bot_tick') }),
+
   z.object({ op: z.literal('react'), emoji: z.enum(reactionEmoji) }).strict(),
   z.object({ op: z.literal('ready'), ready: z.boolean() }).strict(),
   z.object({ op: z.literal('remove'), target: z.uuid() }).strict(),
@@ -100,10 +113,12 @@ export type Snapshot = {
     seat: number;
     ready: boolean;
     lastSeen: string;
+    botDifficulty?: Difficulty | null;
   }[];
   session: {
     id: string;
     version: number;
+    updatedAt?: string;
     publicState: unknown;
     privateState: unknown;
   } | null;

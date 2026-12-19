@@ -144,3 +144,99 @@ assert.equal(
 console.log(
   'Do Teen Panch: fixed room capacity and atomic abandonment passed.',
 );
+
+const botRoomCode = '7K3X9ABG';
+const botRoomRequest = '77777777-7777-4777-8777-777777777770';
+const botRoomOp = (actor, op, difficulty = 'null', target = 'null') =>
+  JSON.parse(
+    query(
+      `select room_manage_bot('${actor}','${botRoomCode}','${op}',${difficulty},${target})`,
+    ),
+  ).code;
+query(
+  `select room_create('${host}','do-teen-panch','${botRoomCode}','Bots smoke',3,'{}','${botRoomRequest}',false)`,
+);
+assert.equal(botRoomOp(a, 'add_bot', "'hard'"), 'ACCESS_DENIED');
+assert.equal(botRoomOp(host, 'add_bot', "'easy'"), 'OK');
+assert.equal(botRoomOp(host, 'add_bot', "'hard'"), 'OK');
+assert.equal(botRoomOp(host, 'add_bot', "'medium'"), 'ROOM_FULL');
+assert.equal(
+  JSON.parse(query(`select room_admit('${a}','${botRoomCode}',false,true)`))
+    .code,
+  'ROOM_FULL',
+);
+const botSnapshot = () =>
+  JSON.parse(query(`select room_snapshot('${host}','${botRoomCode}',false)`));
+const initialBots = botSnapshot().players.filter(
+  (player) => player.botDifficulty,
+);
+assert.equal(initialBots.length, 2);
+assert.ok(initialBots.every((player) => player.ready && player.id !== host));
+assert.equal(
+  botRoomOp(host, 'configure_bot', "'medium'", "'" + initialBots[0].id + "'"),
+  'OK',
+);
+assert.equal(
+  botRoomOp(host, 'remove_bot', 'null', "'" + initialBots[1].id + "'"),
+  'OK',
+);
+assert.equal(
+  JSON.parse(query(`select room_admit('${a}','${botRoomCode}',false,true)`))
+    .code,
+  'JOINED',
+);
+query(`select room_change('${a}','${botRoomCode}','ready',null,true,false)`);
+const readyBots = botSnapshot();
+const realBot = initialBots[0].id;
+const initialBotState = JSON.stringify({
+  phase: 'play',
+  active: realBot,
+  history: [],
+});
+assert.equal(
+  JSON.parse(
+    query(
+      `select game_commit('${host}','${botRoomCode}','start',${readyBots.revision},null,0,null,null,null,'${initialBotState}','${initialBotState}','{}',null,false)`,
+    ),
+  ).code,
+  'OK',
+);
+assert.equal(
+  botRoomOp(host, 'remove_bot', 'null', "'" + realBot + "'"),
+  'GAME_STARTED',
+);
+const botSession = botSnapshot().session.id;
+const claimBot = (actor) =>
+  query(`select room_claim_bot('${actor}','${botRoomCode}','${botSession}',0)`);
+assert.equal(claimBot(b), 'f');
+assert.equal(claimBot(host), 't');
+assert.equal(claimBot(a), 'f');
+function commitBot(actor, next, type = 'play_card') {
+  const current = botSnapshot();
+  return JSON.parse(
+    query(
+      `select game_commit_bot('${host}','${actor}','${botRoomCode}',${current.revision},'${botSession}',${current.session.version},gen_random_uuid(),'${type}','{}','${next}','${next}','{}',null,30000,0)`,
+    ),
+  ).code;
+}
+const nextBotState = JSON.stringify({ phase: 'play', active: a, history: [] });
+assert.equal(commitBot(realBot, nextBotState), 'OK');
+assert.equal(botSnapshot().session.version, 1);
+assert.equal(commitBot(a, nextBotState), 'CONFLICT');
+query(
+  `update room_players set last_seen_at=now()-interval '31 seconds' where room_id='${readyBots.id}' and user_id='${a}'`,
+);
+assert.equal(commitBot(a, nextBotState), 'OK');
+query(
+  `select room_change('${a}','${botRoomCode}','heartbeat',null,null,false)`,
+);
+assert.equal(commitBot(a, nextBotState), 'CONFLICT');
+assert.equal(
+  query(
+    `select action_payload->>'botActor' from game_actions where session_id='${botSession}' and state_version=2`,
+  ),
+  a,
+);
+console.log(
+  'Bots smoke passed: host controls, atomic capacity, decision lease, permanent bot turns, takeover and reconnection.',
+);
