@@ -1,0 +1,133 @@
+.mangoose-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 1.5fr) minmax(0, 1fr);
+  grid-template-areas: '. north .' 'west center east' '. south .';
+  gap: 12px;
+  align-items: center;
+}
+.mangoose-board-2 {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'north' 'center' 'south';
+}
+.mangoose-board-3 {
+  grid-template-areas: 'west center east' '. south .';
+}
+.mangoose-seat {
+  background: #251e35;
+  border-radius: 12px;
+  padding: 10px;
+  min-width: 0;
+}
+.mangoose-seat[data-active='true'] {
+  outline: 1px solid var(--lime);
+}
+.mangoose-north {
+  grid-area: north;
+}
+.mangoose-south {
+  grid-area: south;
+}
+.mangoose-east {
+  grid-area: east;
+}
+.mangoose-west {
+  grid-area: west;
+}
+.mangoose-center {
+  grid-area: center;
+  min-width: 0;
+}
+.mangoose-center .mangoose-suits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.mangoose-center-button {
+  display: grid;
+  justify-items: center;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.mangoose-center-button .panch-card {
+  width: 100%;
+  max-width: 59px;
+  min-height: 53px;
+}
+.mangoose-center-button small {
+  font-size: 0.68rem;
+}
+.mangoose-player,
+.mangoose-piles {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.mangoose-player strong {
+  overflow-wrap: anywhere;
+}
+.mangoose-player small {
+  display: block;
+}
+.mangoose-piles {
+  margin: 7px 0;
+  align-items: start;
+}
+.mangoose-piles small {
+  font-size: 0.74rem;
+}
+.mangoose-slot {
+  min-height: 64px;
+  min-width: 44px;
+  border: 1px dashed #857394;
+  border-radius: 8px;
+}
+.mangoose-revealed,
+.mangoose-opening {
+  display: grid;
+  justify-items: center;
+  padding-top: 8px;
+}
+.mangoose-feedback,
+.mangoose-results details {
+  border-radius: 12px;
+  background: #251e35;
+  padding: 12px;
+}
+.mangoose-score-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+.mangoose-results dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mangoose-results dd {
+  margin: 0;
+  text-align: end;
+}
+.mangoose-rules p {
+  margin-block: 0.55rem;
+}
+@media (max-width: 940px) {
+  .mangoose-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'north north' 'west east' 'center center' 'south south';
+  }
+  .mangoose-board-3 {
+    grid-template-areas: 'west east' 'center center' 'south south';
+  }
+  .mangoose-board-2 {
+    grid-template-areas: 'north north' 'center center' 'south south';
+  }
+}
+@media (max-width: 440px) {
+  .mangoose-seat .avatar {
+    width: 30px;
+    height: 30px;
+  }
+}

@@ -20,6 +20,9 @@ test('landing, navigation, and authentication entry at supported widths', async 
   await expect(page.getByRole('link', { name: /Mendikot/ })).toContainText(
     'Available',
   );
+  await expect(page.getByRole('link', { name: /Mangoose/ })).toContainText(
+    'Available',
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

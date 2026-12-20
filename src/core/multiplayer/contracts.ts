@@ -1,3 +1,4 @@
+import { hasSeatReplacement } from '@/games/catalogue';
 import { difficulties, type Difficulty } from '@/core/bots/config';
 import { z } from 'zod';
 
@@ -147,7 +148,7 @@ export const canStart = (room: Snapshot) =>
   room.status === 'lobby' &&
   room.hostId === room.me &&
   room.players.length >=
-    (room.gameSlug === 'bluff' ? room.capacity : room.minimum) &&
+    (hasSeatReplacement(room.gameSlug) ? room.capacity : room.minimum) &&
   room.players.every((player) => player.ready);
 export const newerSnapshot = (previous: Snapshot, next: Snapshot) =>
   next.id === previous.id && next.revision >= previous.revision;

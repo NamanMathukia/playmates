@@ -16,6 +16,8 @@ import { mendikot } from '@/games/mendikot/definition';
 import { decideMendikot } from '@/games/mendikot/bot';
 import { bluff } from '@/games/bluff/definition';
 import { decideBluff } from '@/games/bluff/bot';
+import { mangoose } from '@/games/mangoose/definition';
+import { decideMangoose, observeMangoose } from '@/games/mangoose/bot';
 import { gameEngines } from '@/games/engine';
 
 export async function runBotTurn(room: Snapshot) {
@@ -25,8 +27,23 @@ export async function runBotTurn(room: Snapshot) {
   const now = Date.now();
   if (now - Date.parse(session.updatedAt) < botSettings.delayMs)
     return { code: 'OK' };
-  const seat = botTurn(session.publicState as PublicState, room.players, now);
-  if (!seat || seat.id === room.me) return { code: 'OK' };
+  let seat = botTurn(session.publicState as PublicState, room.players, now);
+  if (seat?.id === room.me) seat = undefined;
+  const mangooseWindow =
+    room.gameSlug === 'mangoose'
+      ? (session.publicState as { phase?: string; window?: { seat: number } })
+          .window
+      : null;
+  if (
+    !seat &&
+    !(
+      mangooseWindow &&
+      room.players.some(
+        (p) => p.botDifficulty && p.seat !== mangooseWindow.seat + 1,
+      )
+    )
+  )
+    return { code: 'OK' };
   const db = database();
   const { data: claimed, error: claimError } = await db.rpc('room_claim_bot', {
     p_actor: room.me,
@@ -44,12 +61,50 @@ export async function runBotTurn(room: Snapshot) {
   if (error) throw new Error('Bot state unavailable');
   if (!data || data.version !== session.version) return { code: 'CONFLICT' };
   const context = {
-    actor: seat.id,
+    actor: seat?.id ?? '',
     players: room.players.map((player) => player.id),
   };
   const engine = gameEngines[room.gameSlug];
   let transition;
-  if (room.gameSlug === 'bluff') {
+  if (room.gameSlug === 'mangoose') {
+    const state = mangoose.state.parse(data.state);
+    const view = mangoose.publicState(state);
+    for (const watcher of room.players) {
+      if (
+        !state.window ||
+        !watcher.botDifficulty ||
+        watcher.seat === state.window.seat + 1
+      )
+        continue;
+      const action = observeMangoose(
+        view,
+        mangoose.privateState(state, watcher.id),
+        state.window.observations,
+        watcher.botDifficulty,
+      );
+      if (action) {
+        seat = watcher;
+        transition = engine.transition(state, action, {
+          ...context,
+          actor: watcher.id,
+        });
+        break;
+      }
+    }
+    if (!transition && seat) {
+      const action = decideMangoose(
+        view,
+        mangoose.privateState(state, seat.id),
+        seat.botDifficulty ?? 'medium',
+      );
+      transition =
+        action &&
+        engine.transition(state, action, { ...context, actor: seat.id });
+    }
+    if (!transition) return { code: 'OK' };
+  } else if (!seat) {
+    return { code: 'OK' };
+  } else if (room.gameSlug === 'bluff') {
     const state = bluff.state.parse(data.state);
     const action = decideBluff(
       bluff.publicState(state),
@@ -90,7 +145,7 @@ export async function runBotTurn(room: Snapshot) {
       transition = safe && engine.transition(state, safe, context);
     }
   }
-  if (!transition) return { code: 'INVALID_ACTION' };
+  if (!transition || !seat) return { code: 'INVALID_ACTION' };
   const { data: result, error: commitError } = await db.rpc('game_commit_bot', {
     p_requester: room.me,
     p_bot: seat.id,

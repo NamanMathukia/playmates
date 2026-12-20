@@ -26,10 +26,10 @@ import { useRoom } from '@/core/multiplayer/use-room';
 import { messageFor, RoomIssue } from '@/components/feedback/state';
 import { Avatar } from '@/components/ui/controls';
 import { GameArt } from '@/components/games/art';
-import { hasCardBots, type Game } from '@/games/catalogue';
+import { hasSeatReplacement, hasCardBots, type Game } from '@/games/catalogue';
 import { botSettings } from '@/core/bots/config';
 import { AddBot, ManageBot } from './bot-controls';
-import { BluffReplacement } from '@/games/bluff/replacement';
+import { SeatReplacement } from './seat-replacement';
 import { sessionViews } from '@/games/session-views';
 
 export function LiveRoom({
@@ -175,6 +175,7 @@ export function LiveRoom({
               {GameView ? (
                 <GameView
                   viewer={room.me}
+                  onLeave={() => void command({ op: 'leave' })}
                   publicState={playing.publicState}
                   privateState={playing.privateState}
                   players={room.players.map((player) => ({
@@ -416,7 +417,7 @@ export function LiveRoom({
               {host && !canStart(room) && (
                 <p className="fineprint">
                   Start with{' '}
-                  {game.slug === 'bluff'
+                  {hasSeatReplacement(game.slug)
                     ? room.capacity
                     : 'at least ' + room.minimum}{' '}
                   players when everyone is ready.
@@ -428,8 +429,8 @@ export function LiveRoom({
         <aside className="form-panel room-side">
           <GameArt art={game.art} />
           <h2>Invite your mates.</h2>
-          {host && playing && game.slug === 'bluff' && (
-            <BluffReplacement
+          {host && playing && hasSeatReplacement(game.slug) && (
+            <SeatReplacement
               room={room}
               now={now}
               busy={Boolean(busy)}

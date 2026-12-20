@@ -189,8 +189,29 @@ export function useRoom(initial: Snapshot) {
         ? (session.publicState as { reveal?: { until: number } }).reveal?.until
         : undefined
       : undefined;
+  const mangooseView =
+    room.gameSlug === 'mangoose' && session
+      ? (session.publicState as {
+          phase?: string;
+          introUntil?: number;
+          window?: { seat: number };
+        })
+      : null;
+  const mangooseIntro =
+    mangooseView?.phase === 'intro' ? mangooseView.introUntil : undefined;
+  const mangooseObserve =
+    mangooseView?.phase === 'play' &&
+    mangooseView.window &&
+    room.players.some(
+      (p) => p.botDifficulty && p.seat !== mangooseView.window!.seat + 1,
+    ) &&
+    session?.updatedAt
+      ? Date.parse(session.updatedAt) + botSettings.delayMs
+      : undefined;
   const due =
+    mangooseIntro ??
     revealUntil ??
+    mangooseObserve ??
     (session?.updatedAt && seat && seat.id !== room.me
       ? Math.max(
           Date.parse(session.updatedAt) + botSettings.delayMs,
@@ -199,6 +220,7 @@ export function useRoom(initial: Snapshot) {
             : Date.parse(seat.lastSeen) + botSettings.takeoverMs,
         )
       : null);
+  const scheduledSeat = seat?.id;
   const sessionId = session?.id;
   const sessionVersion = session?.version;
   const seatHeartbeat = room.players.find(
@@ -244,6 +266,7 @@ export function useRoom(initial: Snapshot) {
     refresh,
     sessionId,
     sessionVersion,
+    scheduledSeat,
     seatHeartbeat,
   ]);
   return { room, connection, issue, notice, now, refresh, reaction };

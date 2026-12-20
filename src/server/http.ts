@@ -11,6 +11,7 @@ const status: Record<string, number> = {
   ROOM_FULL: 409,
   NOT_READY: 409,
   CONFLICT: 409,
+  MANGOOSE_EXPIRED: 409,
   SESSION_CHANGED: 409,
   GAME_COMPLETE: 409,
   ROOM_LIMIT: 409,

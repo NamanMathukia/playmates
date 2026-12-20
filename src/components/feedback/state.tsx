@@ -63,6 +63,10 @@ const copy: Record<string, [string, string]> = {
     'The session has changed.',
     'Refresh your connection to load the current session.',
   ],
+  MANGOOSE_EXPIRED: [
+    'Mangoose call expired',
+    'That accusation window has closed. No penalty was applied.',
+  ],
   CONFLICT: [
     'The table changed while you were acting.',
     'Try again with the latest room state.',

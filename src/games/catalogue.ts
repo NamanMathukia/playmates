@@ -12,7 +12,15 @@ export type Game = {
   name: string;
   description: string;
   category: (typeof categories)[number][0];
-  art: 'bluff' | 'mendikot' | 'rummy' | 'judgement' | 'lab' | 'panch' | 'satti';
+  art:
+    | 'bluff'
+    | 'mendikot'
+    | 'rummy'
+    | 'judgement'
+    | 'lab'
+    | 'panch'
+    | 'satti'
+    | 'mangoose';
   min: number;
   max: number;
   availability: 'coming-soon' | 'development' | 'available';
@@ -32,7 +40,10 @@ export const hasCardBots = (slug: string) =>
   slug === 'do-teen-panch' ||
   slug === 'satti-atthi' ||
   slug === 'mendikot' ||
-  slug === 'bluff';
+  slug === 'bluff' ||
+  slug === 'mangoose';
+export const hasSeatReplacement = (slug: string) =>
+  slug === 'bluff' || slug === 'mangoose';
 export const catalogue: Game[] = [
   {
     identifier: 'GAME_001',
@@ -92,6 +103,20 @@ export const catalogue: Game[] = [
     availability: 'available',
     rules:
       'Follow the lead suit if you can. If you cannot follow, you may discard or trump. Capture all four tens for Mendikot. Otherwise, more tens wins, with tricks breaking a two–two tie.',
+  },
+  {
+    slug: 'mangoose',
+    name: 'Mangoose',
+    category: 'cards',
+    art: 'mangoose',
+    min: 2,
+    max: 4,
+    availability: 'available',
+    duration: 'Flexible',
+    description:
+      'Build the center, transfer cards around the table, and watch for missed moves.',
+    rules:
+      'Empty both personal piles to win. Build the center ace to king, or transfer to an opponent’s next rank. Call Mangoose when someone misses a compulsory move.',
   },
   {
     slug: 'rummy',

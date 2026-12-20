@@ -4,6 +4,7 @@ import { ArrowRight, ArrowLeft, Users, DoorOpen, Plus } from 'lucide-react';
 import { requireUser } from '@/server/auth';
 import { getGame } from '@/server/games';
 import { availabilityName, categoryName } from '@/games/catalogue';
+import { MangooseRules } from '@/games/mangoose/help';
 import { GameArt } from '@/components/games/art';
 export default async function Details({
   params,
@@ -76,7 +77,11 @@ export default async function Details({
       {game.rules && (
         <section className="subsection">
           <h2>How to play</h2>
-          <p className="lede">{game.rules}</p>
+          {game.slug === 'mangoose' ? (
+            <MangooseRules />
+          ) : (
+            <p className="lede">{game.rules}</p>
+          )}
         </section>
       )}
     </div>

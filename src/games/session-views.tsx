@@ -1,6 +1,7 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { MangooseTable } from './mangoose/table';
 import { BluffTable } from './bluff/table';
 import { MendikotTable } from './mendikot/table';
 import { SattiTable } from './satti-atthi/table';
@@ -14,6 +15,7 @@ export type ViewProps = {
   privateState: unknown;
   busy: boolean;
   viewer: string;
+  onLeave?: () => void;
   reaction?: { player: string; emoji: string };
   react: (emoji: (typeof reactionEmoji)[number]) => void;
   players: {
@@ -80,4 +82,5 @@ export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
     'satti-atthi': SattiTable,
     mendikot: MendikotTable,
     bluff: BluffTable,
+    mangoose: MangooseTable,
   };

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Command, Snapshot } from '@/core/multiplayer/contracts';
 import { botSettings } from '@/core/bots/config';
 
-export function BluffReplacement({
+export function SeatReplacement({
   room,
   busy,
   now,
@@ -67,7 +67,7 @@ export function BluffReplacement({
         </label>
         <p>
           Authorize this username, then share the room link. Joining transfers
-          the seat and its hand.
+          the seat and its cards.
         </p>
         <button className="button outline" disabled={busy || !selected}>
           Authorize

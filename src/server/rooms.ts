@@ -1,5 +1,5 @@
 import 'server-only';
-import { hasCardBots } from '@/games/catalogue';
+import { hasCardBots, hasSeatReplacement } from '@/games/catalogue';
 import type { z } from 'zod';
 import { database } from '@/lib/supabase/server';
 import {
@@ -146,6 +146,23 @@ export async function roomCommand(actor: string, code: string, input: Command) {
         action: { type: 'advance_reveal' },
       });
     }
+    if (room.gameSlug === 'mangoose' && session) {
+      const begin = session.publicState as {
+        phase?: string;
+        introUntil?: number;
+      };
+      if (begin.phase === 'intro') {
+        if (begin.introUntil === undefined || Date.now() < begin.introUntil)
+          return failure('OK');
+        return roomCommand(actor, code, {
+          op: 'action',
+          sessionId: session.id,
+          expectedVersion: session.version,
+          actionId: crypto.randomUUID(),
+          action: { type: 'advance_intro' },
+        });
+      }
+    }
     return runBotTurn(room);
   }
   if (
@@ -210,7 +227,7 @@ export async function roomCommand(actor: string, code: string, input: Command) {
     if (input.op === 'start' && room.status === 'lobby') {
       if (
         room.players.length <
-          (room.gameSlug === 'bluff' ? room.capacity : room.minimum) ||
+          (hasSeatReplacement(room.gameSlug) ? room.capacity : room.minimum) ||
         room.players.some((p) => !p.ready)
       )
         return failure('NOT_READY');
@@ -229,8 +246,23 @@ export async function roomCommand(actor: string, code: string, input: Command) {
       if (existing) return failure('OK');
       if (room.session?.id !== input.sessionId)
         return failure('SESSION_CHANGED');
+      const call =
+        room.gameSlug === 'mangoose' &&
+        (input.action as { type?: unknown } | null)?.type === 'call_mangoose';
+      if (call) {
+        const current = room.session.publicState as {
+          phase?: string;
+          window?: { id: number };
+        };
+        if (
+          current.phase !== 'play' ||
+          current.window?.id !== (input.action as { window?: unknown }).window
+        )
+          return failure('MANGOOSE_EXPIRED');
+      }
       if (
         hasCardBots(room.gameSlug) &&
+        !call &&
         input.expectedVersion !== room.session.version
       )
         return failure('CONFLICT');

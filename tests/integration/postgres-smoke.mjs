@@ -691,3 +691,140 @@ assert.equal(
 console.log(
   'Bluff smoke passed: private hands, authorized replacement, stale bot rejection, leave coverage, idempotent statistics and 12-seat capacity.',
 );
+
+const mangooseCode = '7K3X9ABN';
+const mgHost = query(
+  "select player_identity_create('MangooseHost','mint',repeat('3',64),repeat('4',64))",
+);
+const mg = (sql) => JSON.parse(query(sql));
+const mgSnap = (id) =>
+  mg(`select room_snapshot('${id}','${mangooseCode}',false)`);
+assert.equal(
+  mg(
+    `select room_create('${mgHost}','mangoose','${mangooseCode}','Mangoose smoke',3,'{}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+assert.equal(
+  mg(`select room_admit('${a}','${mangooseCode}',false,true)`).code,
+  'JOINED',
+);
+assert.equal(
+  mg(`select room_change('${a}','${mangooseCode}','ready',null,true,false)`)
+    .code,
+  'OK',
+);
+assert.equal(
+  mg(
+    `select room_manage_bot('${mgHost}','${mangooseCode}','add_bot','medium',null)`,
+  ).code,
+  'OK',
+);
+const mgLobby = mgSnap(mgHost);
+const mgBot = mgLobby.players.find((p) => p.botDifficulty);
+const mgWindow = { id: 11, seat: 0 };
+const mgBoard = { phase: 'play', active: a, window: mgWindow, votes: [] };
+const mgEngine = {
+  ...mgBoard,
+  controllers: [mgHost, a, mgBot.id],
+  credit: [mgHost, a, mgBot.id],
+  hidden: [['secret-host'], ['secret-guest'], ['secret-bot']],
+  played: [[], [], []],
+  payments: [null, null, { cards: ['private-message'] }],
+  rounds: [],
+};
+assert.equal(
+  mg(`select game_commit('${mgHost}','${mangooseCode}','start',${mgLobby.revision},null,0,null,null,null,
+  '${JSON.stringify(mgEngine)}','${JSON.stringify(mgBoard)}','{"${mgHost}":{"hiddenCount":1},"${a}":{"hiddenCount":1}}',null,false)`)
+    .code,
+  'OK',
+);
+const mgStart = mgSnap(mgHost);
+const mgSession = mgStart.session.id;
+assert.ok(!JSON.stringify(mgStart).includes('secret-guest'));
+assert.ok(!JSON.stringify(mgStart).includes('private-message'));
+assert.equal(
+  mg(`select room_admit('${b}','${mangooseCode}',false,true)`).code,
+  'GAME_STARTED',
+);
+const mgAfterCall = { ...mgEngine, window: null };
+const raceMangoose = await Promise.all(
+  [0, 1].map(async () => {
+    const { stdout } = await run('psql', [
+      ...args,
+      '-c',
+      `select game_commit_bot('${mgHost}','${mgBot.id}','${mangooseCode}',${mgStart.revision},
+    '${mgSession}',0,gen_random_uuid(),'call_mangoose','{"type":"call_mangoose","window":11}',
+    '${JSON.stringify(mgAfterCall)}','${JSON.stringify({ ...mgBoard, window: null })}','{}',null,300000,0)`,
+    ]);
+    return JSON.parse(stdout).code;
+  }),
+);
+assert.deepEqual(raceMangoose.sort(), ['CONFLICT', 'OK']);
+assert.equal(mgSnap(mgHost).session.version, 1);
+assert.equal(
+  mg(
+    `select room_bluff_authorize('${mgHost}','${mangooseCode}','${mgBot.id}','PanchPlayer')`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  mg(`select room_admit('${registered.id}','${mangooseCode}',false,true)`).code,
+  'JOINED',
+);
+const mgNew = mgSnap(registered.id);
+assert.equal(mgNew.session.id, mgSession);
+assert.equal(
+  mgNew.players.find((p) => p.id === registered.id).seat,
+  mgBot.seat,
+);
+assert.deepEqual(mgNew.session.privateState, {
+  id: registered.id,
+  seat: 2,
+  hiddenCount: 1,
+  playedCount: 0,
+  payment: null,
+});
+assert.ok(!JSON.stringify(mgNew).includes('secret-bot'));
+assert.equal(
+  query(
+    `select state->'payments'->2 from game_server_states where session_id='${mgSession}'`,
+  ),
+  'null',
+);
+const mgFinish = {
+  phase: 'vote',
+  rounds: [
+    {
+      round: 1,
+      winners: [0, 1],
+      seats: [{ controller: mgHost }, { controller: a }, { controller: null }],
+    },
+  ],
+};
+const winsBefore = Number(
+  query(`select player_match_summary('${mgHost}')->>'won'`),
+);
+const mgReceipt = query('select gen_random_uuid()');
+const mgCommit = () =>
+  mg(`select game_commit('${mgHost}','${mangooseCode}','action',${mgNew.revision},'${mgSession}',${mgNew.session.version},
+  '${mgReceipt}','place_central','{}','${JSON.stringify(mgFinish)}','{"phase":"vote","votes":[]}','{}',null,false)`);
+assert.equal(mgCommit().code, 'OK');
+assert.equal(mgCommit().code, 'OK');
+assert.equal(
+  query(`select count(*) from mangoose_rounds where session_id='${mgSession}'`),
+  '1',
+);
+assert.equal(
+  Number(query(`select player_match_summary('${mgHost}')->>'won'`)),
+  winsBefore + 1,
+);
+assert.equal(
+  query(
+    "select has_table_privilege('authenticated','public.mangoose_rounds','select')",
+  ),
+  'f',
+);
+console.log(
+  'Mangoose smoke passed: hidden state, out-of-turn bot call race, seat replacement, and idempotent joint-win persistence.',
+);
