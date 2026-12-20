@@ -243,12 +243,19 @@ describe('Mangoose', () => {
     expect(call(s, 1).lastCall).toMatchObject({ correct: true });
   });
 
-  test('keeps a newly exposed compulsory top callable when the turn ends', () => {
+  test('locks the played pile while still allowing a call for skipping a compulsory move', () => {
     let s = layout();
-    s.played[0] = [card('10', 'clubs'), card('A', 'diamonds')];
+    s.played[0] = [card('10', 'clubs')];
     s.played[1] = [card('9')];
     s.revealed = card('4');
-    s = apply(s, goCenter('diamonds', 'played'));
+    reject(s, transfer(1, 'played'));
+    expect(
+      decideMangoose(
+        game.publicState(s),
+        game.privateState(s, s.controllers[0]),
+        'hard',
+      ),
+    ).toEqual({ type: 'place_own' });
     s = apply(s, { type: 'place_own' });
     expect(call(s, 1).lastCall).toMatchObject({ correct: true, penalized: 0 });
   });
@@ -316,9 +323,10 @@ describe('Mangoose', () => {
     s.played[1] = [card('9')];
     s = apply(s, { type: 'reveal_card' });
     expect(s.phase).toBe('play');
-    s = apply(s, transfer(1, 'played'));
-    expect(s.phase).toBe('play');
+    reject(s, transfer(1, 'played'));
     s = apply(s, goCenter('hearts'));
+    expect(s.phase).toBe('play');
+    s = apply(s, transfer(1, 'played'));
     expect(s.phase).toBe('vote');
     expect(s.rounds[0].winners).toEqual([0]);
     let next = apply(s, { type: 'continue_round' }, 0);

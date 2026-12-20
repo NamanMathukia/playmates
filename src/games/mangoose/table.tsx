@@ -51,10 +51,7 @@ function Table({
   mine: PrivateState | null;
   onLeave?: () => void;
 } & Pick<ViewProps, 'players' | 'viewer' | 'busy' | 'submit'>) {
-  const [playedSelection, setPlayedSelection] = useState<{
-    cardId: string;
-    revealedId?: string;
-  }>();
+  const [playedSelection, setPlayedSelection] = useState<string>();
   const reduced = useReducedMotion();
   const active = s.phase === 'play' && s.active === viewer;
   const ownSeat = (players.find((p) => p.id === viewer)?.seat ?? 1) - 1;
@@ -63,12 +60,10 @@ function Table({
   const own = s.played[ownSeat];
   const source: Source | undefined = !active
     ? undefined
-    : playedSelection &&
-        playedSelection.cardId === own?.id &&
-        playedSelection.revealedId === s.revealed?.id
-      ? 'played'
-      : s.revealed
-        ? 'revealed'
+    : s.revealed
+      ? 'revealed'
+      : own && playedSelection === own.id
+        ? 'played'
         : undefined;
   const latest = s.results.at(-1);
   const positions =
@@ -77,21 +72,17 @@ function Table({
       : s.played.length === 3
         ? ['south', 'west', 'east']
         : ['south', 'west', 'north', 'east'];
-  const renderCard = (card: Card | null, choice?: Source) =>
+  const renderCard = (card: Card | null, selectable = false) =>
     card ? (
-      choice && active ? (
+      selectable && active && !s.revealed ? (
         <button
           type="button"
           className="panch-card"
           aria-label={'Select ' + faceName(card)}
-          aria-pressed={source === choice}
+          aria-pressed={source === 'played'}
           disabled={busy}
           onClick={() =>
-            setPlayedSelection(
-              choice === 'played' && source !== 'played'
-                ? { cardId: card.id, revealedId: s.revealed?.id }
-                : undefined,
-            )
+            setPlayedSelection(source === 'played' ? undefined : card.id)
           }
         >
           <Face card={card} />
@@ -167,7 +158,7 @@ function Table({
                   </small>
                 </div>
                 <div>
-                  {renderCard(top, local ? 'played' : undefined)}
+                  {renderCard(top, local)}
                   <small>
                     Played{local && mine ? ' · ' + mine.playedCount : ''}
                   </small>
@@ -239,7 +230,7 @@ function Table({
               animate={{ rotateY: 0 }}
             >
               <small>Revealed</small>
-              {renderCard(s.revealed, 'revealed')}
+              {renderCard(s.revealed)}
             </motion.div>
           )}
           {s.notice?.type === 'recycle' && (

@@ -359,6 +359,7 @@ export function createMangoose(
         return s;
       }
       if (a.type !== 'place_central' && a.type !== 'transfer_card') return null;
+      if (s.revealed && a.source === 'played') return null;
       const selected =
         a.source === 'revealed' ? s.revealed : personalTops[index];
       if (!selected) return null;

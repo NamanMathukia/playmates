@@ -73,13 +73,13 @@ export function decideMangoose(
       };
     return null;
   };
-  const priority = move(state.played[mine.seat], 'played');
-  if (priority && !mistake) return priority;
   if (state.revealed)
     return (
       (mistake ? null : move(state.revealed, 'revealed')) ?? {
         type: 'place_own',
       }
     );
+  const priority = move(state.played[mine.seat], 'played');
+  if (priority && !mistake) return priority;
   return { type: 'reveal_card' };
 }
