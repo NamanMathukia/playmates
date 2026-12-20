@@ -113,6 +113,12 @@ export async function createRoom(
   return failure('UNAVAILABLE');
 }
 export async function roomCommand(actor: string, code: string, input: Command) {
+  if (input.op === 'select_seat')
+    return rpc('room_mendikot_seat', {
+      p_actor: actor,
+      p_code: code,
+      p_seat: input.seat,
+    });
   if (input.op === 'bot_tick') {
     const room = await getRoom(actor, code);
     return isSnapshot(room) ? runBotTurn(room) : room;

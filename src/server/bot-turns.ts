@@ -12,6 +12,8 @@ import {
 import { hasCardBots } from '@/games/catalogue';
 import { sattiAtthi } from '@/games/satti-atthi/definition';
 import { decideSattiAtthi } from '@/games/satti-atthi/bot';
+import { mendikot } from '@/games/mendikot/definition';
+import { decideMendikot } from '@/games/mendikot/bot';
 import { gameEngines } from '@/games/engine';
 
 export async function runBotTurn(room: Snapshot) {
@@ -45,7 +47,15 @@ export async function runBotTurn(room: Snapshot) {
   };
   const engine = gameEngines[room.gameSlug];
   let transition;
-  if (room.gameSlug === 'satti-atthi') {
+  if (room.gameSlug === 'mendikot') {
+    const state = mendikot.state.parse(data.state);
+    const action = decideMendikot(
+      mendikot.publicState(state),
+      mendikot.privateState(state, seat.id),
+      seat.botDifficulty ?? 'medium',
+    );
+    transition = action && engine.transition(state, action, context);
+  } else if (room.gameSlug === 'satti-atthi') {
     const state = sattiAtthi.state.parse(data.state);
     const action = decideSattiAtthi(
       sattiAtthi.publicState(state),

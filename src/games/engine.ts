@@ -2,6 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import { doTeenPanch } from './do-teen-panch/definition';
 import { sattiAtthi } from './satti-atthi/definition';
+import { mendikot } from './mendikot/definition';
 import { counter } from './multiplayer-test';
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -57,4 +58,5 @@ export const gameEngines: Readonly<
   'multiplayer-test': defineGame(counter),
   'do-teen-panch': defineGame(doTeenPanch),
   'satti-atthi': defineGame(sattiAtthi),
+  mendikot: defineGame(mendikot),
 };

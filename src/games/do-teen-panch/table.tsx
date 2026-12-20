@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { Avatar } from '@/components/ui/controls';
-import { cards, suits, ranks, effectiveSuit, legalCards } from './rules';
+import { cards, suits, ranks, effectiveSuit } from './rules';
 import type { PublicState, PrivateState } from './definition';
 import './table.css';
 
@@ -186,8 +186,8 @@ export function PanchTable({
   const playable =
     s.phase === 'return'
       ? mine.returns
-      : s.phase === 'play' && s.active === mine.id && s.trump
-        ? legalCards(mine.hand, s.trick[0]?.card, s.trump)
+      : s.phase === 'play' && s.active === mine.id
+        ? mine.legal
         : [];
   const activePlayer = players.find((player) => player.id === s.active);
   const thinking = Boolean(
@@ -406,7 +406,10 @@ export function PanchTable({
           <strong>Fetched</strong>
           <button
             className="panch-card"
-            disabled={busy}
+            data-card-action={
+              playable.includes(mine.fetched) ? 'return' : undefined
+            }
+            disabled={busy || absent || !playable.includes(mine.fetched)}
             aria-pressed={picked === mine.fetched}
             onClick={() => select(mine.fetched!)}
           >
@@ -452,6 +455,13 @@ export function PanchTable({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: reduced ? 0 : i * 0.025 }}
                 aria-label={card.replace('_', ' ')}
+                data-card-action={
+                  !absent && playable.includes(card)
+                    ? s.phase === 'return'
+                      ? 'return'
+                      : 'play'
+                    : undefined
+                }
                 aria-pressed={picked === card}
                 disabled={busy || !playable.includes(card) || absent}
                 onClick={() => select(card)}

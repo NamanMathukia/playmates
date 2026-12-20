@@ -19,7 +19,14 @@ test('plays a turn against two bots with the browser offline', async ({
   }
   const card = hand.locator('button.panch-card:enabled').first();
   await expect(card).toBeVisible({ timeout: 15000 });
+  await expect(card).toHaveAttribute('data-card-action', 'play');
+  await expect(card).toHaveCSS('box-shadow', /rgb\(217, 246, 151\)/);
+  await expect(
+    hand.locator('button.panch-card:disabled[data-card-action="play"]'),
+  ).toHaveCount(0);
   await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toHaveCSS('outline-color', 'rgb(249, 219, 130)');
   await page.getByRole('button', { name: 'Play Card' }).click();
   await expect(hand.locator('button.panch-card')).toHaveCount(9);
 });

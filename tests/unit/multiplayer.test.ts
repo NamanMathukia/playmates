@@ -106,11 +106,13 @@ describe('multiplayer contracts', () => {
       expect(categories.map(([id]) => id)).toContain(game.category);
       if (game.category === 'cards') {
         const seats =
-          game.slug === 'satti-atthi'
-            ? 2
-            : game.slug === 'do-teen-panch'
-              ? 3
-              : null;
+          game.slug === 'mendikot'
+            ? 4
+            : game.slug === 'satti-atthi'
+              ? 2
+              : game.slug === 'do-teen-panch'
+                ? 3
+                : null;
         expect(game.availability).toBe(seats ? 'available' : 'coming-soon');
         if (seats) expect([game.min, game.max]).toEqual([seats, seats]);
       }

@@ -90,6 +90,7 @@ export function SattiTable({
       type="button"
       className="panch-card"
       aria-label={description}
+      data-card-action={choice === 'play_card' ? 'play' : 'return'}
       disabled={busy}
       onClick={() => submit({ type: choice, position })}
     >

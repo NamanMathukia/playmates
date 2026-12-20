@@ -423,3 +423,121 @@ assert.equal(
 console.log(
   'Satti Atthi smoke passed: two-seat capacity, human and bot admission, private snapshot boundaries, bot versioning and reconnection.',
 );
+
+const mendikotCode = '7K3X9ABK';
+const newHuman = query(
+  "select player_identity_create('MendikotGuest','mint',repeat('1',64),repeat('2',64))",
+);
+const m = (sql) => JSON.parse(query(sql));
+const mSnap = (actor) =>
+  m(`select room_snapshot('${actor}','${mendikotCode}',false)`);
+assert.equal(
+  m(
+    `select room_create('${host}','mendikot','${mendikotCode}','Mendikot smoke',4,'{"mode":"cut"}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+for (const actor of [a, b])
+  assert.equal(
+    m(`select room_admit('${actor}','${mendikotCode}',false,true)`).code,
+    'JOINED',
+  );
+assert.equal(
+  m(`select room_mendikot_seat('${newHuman}','${mendikotCode}',4)`).code,
+  'ACCESS_DENIED',
+);
+const raceForSeat = await Promise.all(
+  [a, b].map(async (actor) => {
+    const { stdout } = await run('psql', [
+      ...args,
+      '-c',
+      `select room_mendikot_seat('${actor}','${mendikotCode}',4)`,
+    ]);
+    return JSON.parse(stdout).code;
+  }),
+);
+assert.deepEqual(raceForSeat.sort(), ['CONFLICT', 'OK']);
+assert.equal(
+  m(`select room_admit('${registered.id}','${mendikotCode}',false,true)`).code,
+  'JOINED',
+);
+for (const actor of [a, b, registered.id])
+  m(`select room_change('${actor}','${mendikotCode}','ready',null,true,false)`);
+const mendikotLobby = mSnap(host);
+assert.deepEqual(
+  mendikotLobby.players.map((p) => p.seat),
+  [1, 2, 3, 4],
+);
+const mendikotStart =
+  m(`select game_commit('${host}','${mendikotCode}','start',${mendikotLobby.revision},null,0,null,null,null,
+  '{"phase":"play","votes":[]}', '{"phase":"play","active":"${host}","votes":[]}',
+  '{"${host}":{"hand":["private-host"]},"${a}":{"hand":["private-guest"]}}',null,false)`);
+assert.equal(mendikotStart.code, 'OK');
+const ms = mSnap(host);
+assert.equal(ms.session.privateState.hand[0], 'private-host');
+assert.ok(!JSON.stringify(ms).includes('private-guest'));
+assert.equal(
+  m(`select room_admit('${newHuman}','${mendikotCode}',false,true)`).code,
+  'GAME_STARTED',
+);
+assert.equal(
+  m(`select room_admit('${a}','${mendikotCode}',false,true)`).code,
+  'ALREADY_MEMBER',
+);
+const mendikotSession = ms.session.id;
+const voteProjection = JSON.stringify({
+  phase: 'vote',
+  active: host,
+  votes: [a],
+  teams: [{ kot: 0 }, { kot: 2 }],
+  history: [{ round: 1 }],
+});
+assert.equal(
+  m(`select game_commit('${host}','${mendikotCode}','action',${ms.revision},'${mendikotSession}',0,gen_random_uuid(),'play_card','{}',
+  '${voteProjection}', '${voteProjection}', '{}', null,false)`).code,
+  'OK',
+);
+const seatA = mSnap(host).players.find((p) => p.id === a).seat;
+const seatB = mSnap(host).players.find((p) => p.id === b).seat;
+assert.equal(
+  m(`select room_change('${a}','${mendikotCode}','leave',null,null,false)`)
+    .code,
+  'OK',
+);
+assert.equal(mSnap(a).code, 'ACCESS_DENIED');
+assert.deepEqual(mSnap(host).session.publicState.votes, []);
+assert.deepEqual(
+  m(`select room_admit('${newHuman}','${mendikotCode}',false,true)`),
+  { code: 'JOINED', status: 'playing' },
+);
+assert.equal(mSnap(host).players.find((p) => p.id === newHuman).seat, seatA);
+assert.equal(
+  m(`select room_admit('${a}','${mendikotCode}',false,true)`).code,
+  'ROOM_FULL',
+);
+assert.equal(
+  m(`select room_change('${b}','${mendikotCode}','leave',null,null,false)`)
+    .code,
+  'OK',
+);
+assert.equal(
+  m(
+    `select room_manage_bot('${host}','${mendikotCode}','add_bot','medium',null)`,
+  ).code,
+  'OK',
+);
+const replenished = mSnap(host);
+const mendikotBot = replenished.players.find((p) => p.botDifficulty);
+assert.equal(mendikotBot.seat, seatB);
+assert.equal(replenished.session.id, mendikotSession);
+assert.equal(replenished.session.publicState.teams[1].kot, 2);
+assert.equal(replenished.session.publicState.history[0].round, 1);
+assert.equal(
+  m(`select game_commit_bot('${host}','${mendikotBot.id}','${mendikotCode}',${replenished.revision},'${mendikotSession}',${replenished.session.version},
+  gen_random_uuid(),'continue_round','{"type":"continue_round"}','${voteProjection}','${voteProjection}','{}',null,300000,0)`)
+    .code,
+  'OK',
+);
+console.log(
+  'Mendikot smoke passed: seat claim race, private state, reconnect, human and bot replacement, same session and preserved Kot.',
+);

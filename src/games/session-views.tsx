@@ -1,6 +1,7 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { MendikotTable } from './mendikot/table';
 import { SattiTable } from './satti-atthi/table';
 import { PanchTable } from './do-teen-panch/table';
 import type { ComponentType } from 'react';
@@ -11,10 +12,12 @@ export type ViewProps = {
   publicState: unknown;
   privateState: unknown;
   busy: boolean;
+  viewer: string;
   reaction?: { player: string; emoji: string };
   react: (emoji: (typeof reactionEmoji)[number]) => void;
   players: {
     id: string;
+    seat: number;
     name: string;
     avatar: string | null;
     avatarStyle?: string;
@@ -74,4 +77,5 @@ export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
     'multiplayer-test': CounterView,
     'do-teen-panch': PanchTable,
     'satti-atthi': SattiTable,
+    mendikot: MendikotTable,
   };

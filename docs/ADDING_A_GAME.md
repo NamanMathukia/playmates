@@ -12,3 +12,9 @@
 Import `makeDeck`, `shuffle`, and `deal` from `src/engines/card-engine/cards.ts` in the server game module. Keep the shuffled stock, hands, discard pile, turn, and scores in authoritative state. Expose the stock count, visible discard and turn in the public projection. Project only the current player's hand for that player. Use opaque card IDs to reference a card in a request, and check that the actor owns that card and that the move is legal before applying it.
 
 Reuse the current room admission, authentication, snapshot, and commit APIs. The card library supplies deck mechanics. Each game's rules and ranking belong in its own module.
+
+## Highlight legal card moves
+
+For card games, expose the current player's legal card IDs or positions in their private projection. Derive that list from the same rule function that validates submissions. Use the game engine's projection for offline practice as well.
+
+Use the shared playable-card styling in `src/games/do-teen-panch/table.css` with `data-card-action="play"` on legal card buttons. Use `data-card-action="return"` for eligible exchange returns. Apply the indicator to every eligible card surface, including playable table positions. Clear it when the turn or phase changes, and keep the chosen-card indicator distinct where selection needs confirmation. Cover off-turn, forced moves, and any hidden-card positions in UI tests.

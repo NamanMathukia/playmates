@@ -79,6 +79,10 @@ export const roomInput = z.discriminatedUnion('op', [
   }),
   z.strictObject({ op: z.literal('remove_bot'), target: z.uuid() }),
   z.strictObject({ op: z.literal('bot_tick') }),
+  z.strictObject({
+    op: z.literal('select_seat'),
+    seat: z.number().int().min(1).max(4),
+  }),
 
   z.object({ op: z.literal('react'), emoji: z.enum(reactionEmoji) }).strict(),
   z.object({ op: z.literal('ready'), ready: z.boolean() }).strict(),

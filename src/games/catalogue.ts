@@ -29,7 +29,7 @@ export type Game = {
   }[];
 };
 export const hasCardBots = (slug: string) =>
-  slug === 'do-teen-panch' || slug === 'satti-atthi';
+  slug === 'do-teen-panch' || slug === 'satti-atthi' || slug === 'mendikot';
 export const catalogue: Game[] = [
   {
     identifier: 'GAME_001',
@@ -74,12 +74,15 @@ export const catalogue: Game[] = [
   {
     slug: 'mendikot',
     name: 'Mendikot',
-    description: 'Find your partner and go after the tens.',
+    description:
+      'Play in two teams of two and capture the four tens. Choose Open Trump or discover trump during play.',
     category: 'cards',
     art: 'mendikot',
     min: 4,
     max: 4,
-    availability: 'coming-soon',
+    availability: 'available',
+    rules:
+      'Follow the lead suit if you can. If you cannot follow, you may discard or trump. Capture all four tens for Mendikot. Otherwise, more tens wins, with tricks breaking a two–two tie.',
   },
   {
     slug: 'rummy',

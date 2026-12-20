@@ -66,8 +66,14 @@
   display: block;
   font-size: 1.5rem;
 }
+.panch-card[data-card-action]:enabled {
+  border-color: #5a711f;
+  box-shadow: 0 0 0 2px #d9f697;
+  cursor: pointer;
+}
 .panch-card[aria-pressed='true'] {
-  outline: 3px solid #d9f697;
+  outline: 3px solid #f9db82;
+  outline-offset: 2px;
   translate: 0 -4px;
 }
 .panch-card:disabled {

@@ -94,12 +94,15 @@ export function HostForm({ game }: { game: Game }) {
       slug: game.slug,
       name: form.get('name'),
       capacity: game.min === game.max ? game.max : Number(form.get('capacity')),
-      configuration: Object.fromEntries(
-        (game.options ?? []).map((option) => [
-          option.key,
-          Number(form.get(option.key)),
-        ]),
-      ),
+      configuration:
+        game.slug === 'mendikot'
+          ? { mode: form.get('mode') }
+          : Object.fromEntries(
+              (game.options ?? []).map((option) => [
+                option.key,
+                Number(form.get(option.key)),
+              ]),
+            ),
     };
     const body = JSON.stringify(payload);
     if (attempt.current?.body !== body)
@@ -154,6 +157,15 @@ export function HostForm({ game }: { game: Game }) {
             ).map((count) => (
               <option key={count}>{count}</option>
             ))}
+          </select>
+        </>
+      )}
+      {game.slug === 'mendikot' && (
+        <>
+          <label htmlFor="mendikot-mode">Trump mode</label>
+          <select id="mendikot-mode" name="mode">
+            <option value="open">Open Trump</option>
+            <option value="cut">Cut Trump</option>
           </select>
         </>
       )}

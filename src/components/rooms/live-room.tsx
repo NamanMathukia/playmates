@@ -171,6 +171,7 @@ export function LiveRoom({
             <section className="form-panel counter-panel">
               {GameView ? (
                 <GameView
+                  viewer={room.me}
                   publicState={playing.publicState}
                   privateState={playing.privateState}
                   players={room.players.map((player) => ({
@@ -210,6 +211,33 @@ export function LiveRoom({
               ) : (
                 <p role="alert">The game view is unavailable.</p>
               )}
+              {game.slug === 'mendikot' &&
+                (playing.publicState as { phase?: string })?.phase ===
+                  'vote' && (
+                  <section className="form-stack" aria-label="Round seats">
+                    <h3>Seats for the next round</h3>
+                    <ul>
+                      {Array.from({ length: room.capacity }, (_, index) => (
+                        <li key={index}>
+                          Seat {index + 1} · Team {index % 2 ? 'B' : 'A'} ·{' '}
+                          {room.players.find((p) => p.seat === index + 1)
+                            ?.name ?? 'Vacant'}
+                        </li>
+                      ))}
+                    </ul>
+                    {room.players.length < room.capacity && (
+                      <p>
+                        Share the room invitation with a replacement player.
+                      </p>
+                    )}
+                    {host && room.players.length < room.capacity && (
+                      <AddBot
+                        busy={Boolean(busy)}
+                        submit={(input) => void command(input)}
+                      />
+                    )}
+                  </section>
+                )}
               {host &&
                 (!hasCardBots(game.slug) ||
                   ['complete', 'abandoned'].includes(
@@ -248,7 +276,28 @@ export function LiveRoom({
                         <span className="avatar">
                           <Plus size={20} />
                         </span>
-                        <span>Waiting for a mate…</span>
+                        <span>
+                          {game.slug === 'mendikot'
+                            ? 'Seat ' +
+                              (index + 1) +
+                              ' · Team ' +
+                              (index % 2 ? 'B' : 'A')
+                            : 'Waiting for a mate…'}
+                        </span>
+                        {game.slug === 'mendikot' && (
+                          <button
+                            className="button outline compact"
+                            disabled={Boolean(busy)}
+                            onClick={() =>
+                              void command({
+                                op: 'select_seat',
+                                seat: index + 1,
+                              })
+                            }
+                          >
+                            Take Seat {index + 1}
+                          </button>
+                        )}
                       </li>
                     );
                   const online =
@@ -265,6 +314,8 @@ export function LiveRoom({
                       <div className="player-identity">
                         <strong>
                           {player.name}
+                          {game.slug === 'mendikot' &&
+                            ' · Team ' + (index % 2 ? 'B' : 'A')}
                           {player.id === room.me ? ' (you)' : ''}
                         </strong>
                         <span className="player-status">
