@@ -36,6 +36,17 @@ function emptyLast(s: State, honest: boolean) {
   s.hands[0] = [keep];
   return play(s, 1);
 }
+function selection(s: State, position = 0): Action {
+  const challenge = s.challenge!;
+  return {
+    type: 'select_challenge_card',
+    challengeId: challenge.id,
+    token: challenge.options[position].token,
+  };
+}
+function selected(s: State, position = 0) {
+  return apply(s, selection(s, position));
+}
 function advance(s: State) {
   now = (s.reveal?.until ?? now) + 1;
   return apply(s, { type: 'advance_reveal' });
@@ -112,8 +123,14 @@ describe('Bluff', () => {
     let s = play(start(12), 3);
     for (let i = 0; i < 10; i++) s = apply(s, { type: 'pass' });
     expect(s.activeSeat).toBe(11);
-    const result = apply(s, { type: 'challenge' });
-    expect(result.reveal?.cards).toEqual(s.pile);
+    const waiting = apply(s, { type: 'challenge' });
+    expect(waiting.phase).toBe('challenge_select');
+    expect(waiting.reveal).toBeNull();
+    expect(waiting.hands).toEqual(s.hands);
+    expect(waiting.pile).toEqual(s.pile);
+    expect(waiting.stats).toEqual(s.stats);
+    const result = selected(waiting);
+    expect(result.reveal).toMatchObject({ selected: s.pile[0], position: 1 });
     expect(result.reveal?.collected).toBe(3);
     expect(result.phase).toBe('reveal');
     expect(
@@ -139,8 +156,25 @@ describe('Bluff', () => {
     s = apply(s, { type: 'pass' });
     s = play(s, 4);
     expect(s.passes).toEqual([]);
-    const result = apply(s, { type: 'challenge' });
-    expect(result.reveal?.cards).toEqual(s.pile.slice(-4));
+    const waiting = apply(s, { type: 'challenge' });
+    const viewer = game.privateState(waiting, actor(waiting));
+    expect(viewer.challengeTokens).toHaveLength(4);
+    expect(
+      game.privateState(waiting, s.controllers[0]).challengeTokens,
+    ).toEqual([]);
+    const ordered = waiting.challenge!.options.map((option) => option.cardId);
+    expect(new Set(ordered)).toEqual(
+      new Set(s.pile.slice(-4).map((c) => c.id)),
+    );
+    const received = JSON.stringify([game.publicState(waiting), viewer]);
+    for (const c of s.pile) expect(received).not.toContain(c.id);
+    const result = selected(waiting);
+    expect(result.reveal).toMatchObject({
+      selected: s.pile.at(-4),
+      position: 1,
+    });
+    for (const id of ordered.slice(1))
+      expect(JSON.stringify(game.publicState(result))).not.toContain(id);
     expect(result.reveal?.collected).toBe(6);
     expect(result.hands[result.reveal!.loser]).toHaveLength(15);
     for (const id of early)
@@ -167,9 +201,9 @@ describe('Bluff', () => {
     expect(s.ranking).toEqual([]);
     s = apply(s, { type: 'pass' });
     expect(s.pending).toBe(0);
-    const result = apply(s, { type: 'challenge' });
+    const result = selected(apply(s, { type: 'challenge' }));
     expect(result.reveal).toMatchObject({
-      truthful: false,
+      matched: false,
       loser: 0,
       winner: 2,
       next: 2,
@@ -182,9 +216,9 @@ describe('Bluff', () => {
 
   test('truthful pending finish survives a failed challenge and finalizes a two-player game', () => {
     const s = emptyLast(start(2), true);
-    const result = apply(s, { type: 'challenge' });
+    const result = selected(apply(s, { type: 'challenge' }));
     expect(result.reveal).toMatchObject({
-      truthful: true,
+      matched: true,
       loser: 1,
       winner: 0,
       next: null,
@@ -193,6 +227,90 @@ describe('Bluff', () => {
     expect(game.publicState(result).result).toBeNull();
     expect(game.publicState(advance(result)).result?.seats[0].place).toBe(1);
     conserved(result);
+  });
+
+  test('a mixed final declaration places if the chosen card matches and is caught if it does not', () => {
+    const s = start(2);
+    const matching = s.hands[0].find((c) => c.rank === 'A')!;
+    const wrong = s.hands[0].find((c) => c.rank !== 'A')!;
+    s.discarded.push(
+      ...s.hands[0].filter((c) => c !== matching && c !== wrong),
+    );
+    s.hands[0] = [matching, wrong];
+    const pending = apply(play(s, 2), { type: 'challenge' });
+    expect(pending.pending).toBe(0);
+    const good = selected(pending, 0);
+    expect(good.reveal).toMatchObject({
+      matched: true,
+      selected: matching,
+      winner: 0,
+      loser: 1,
+      next: null,
+    });
+    expect(good.ranking).toEqual([0, 1]);
+    expect(good.stats[0]).toMatchObject({
+      truthful: 0,
+      bluffs: 1,
+      successful: 1,
+      failed: 0,
+    });
+    expect(good.stats[1]).toMatchObject({
+      challenges: 1,
+      incorrect: 1,
+      correct: 0,
+    });
+    expect(JSON.stringify(game.publicState(good))).not.toContain(wrong.id);
+    const bad = selected(pending, 1);
+    expect(bad.reveal).toMatchObject({
+      matched: false,
+      selected: wrong,
+      winner: 1,
+      loser: 0,
+      next: 1,
+    });
+    expect(bad.ranking).toEqual([]);
+    expect(bad.stats[0]).toMatchObject({ successful: 0, failed: 1 });
+    expect(bad.stats[1]).toMatchObject({
+      challenges: 1,
+      incorrect: 0,
+      correct: 1,
+    });
+    expect(bad.hands[0]).toEqual([matching, wrong]);
+    conserved(good);
+    conserved(bad);
+  });
+
+  test('selection freezes gameplay, survives serialization and transfers to a replacement controller', () => {
+    const pending = apply(play(start(), 3), { type: 'challenge' });
+    const active = actor(pending);
+    const request = selection(pending);
+    if (request.type !== 'select_challenge_card')
+      throw new Error('Expected selection');
+    const tryAction = (s: State, action: Action, id = actor(s)) =>
+      game.apply(s, action, { actor: id, players: s.controllers });
+    expect(tryAction(pending, request, pending.controllers[2])).toBeNull();
+    expect(
+      tryAction(pending, { ...request, challengeId: crypto.randomUUID() }),
+    ).toBeNull();
+    expect(
+      tryAction(pending, { ...request, token: pending.pile[0].id }),
+    ).toBeNull();
+    expect(
+      game.action.safeParse({ ...request, tokens: [request.token] }).success,
+    ).toBe(false);
+    expect(tryAction(pending, { type: 'pass' })).toBeNull();
+    expect(tryAction(pending, { type: 'advance_reveal' })).toBeNull();
+    const restored = game.state.parse(JSON.parse(JSON.stringify(pending)));
+    expect(game.privateState(restored, active).challengeTokens).toEqual(
+      game.privateState(pending, active).challengeTokens,
+    );
+    restored.controllers[restored.activeSeat] = 'replacement';
+    expect(tryAction(restored, request, active)).toBeNull();
+    const view = game.privateState(restored, 'replacement');
+    const bot = decideBluff(game.publicState(restored), view, 'hard', () => 1);
+    expect(bot).toEqual(selection(restored, 1));
+    const resolved = apply(restored, request);
+    expect(tryAction(resolved, request, 'replacement')).toBeNull();
   });
 
   test('a valid successor play confirms the pending rank; an invalid one does not', () => {

@@ -15,6 +15,18 @@ export function decideBluff(
 ): Action | null {
   if (s.phase === 'vote')
     return s.votes.includes(mine.id) ? null : { type: 'continue_round' };
+  if (
+    s.phase === 'challenge_select' &&
+    s.active === mine.id &&
+    s.challenge &&
+    mine.challengeTokens.length
+  ) {
+    return {
+      type: 'select_challenge_card',
+      challengeId: s.challenge.id,
+      token: mine.challengeTokens[index(mine.challengeTokens.length)],
+    };
+  }
   if (s.phase !== 'play' || s.active !== mine.id || !mine.hand.length)
     return null;
   const latest = s.latest;

@@ -28,3 +28,10 @@
 .bluff-results details p {
   margin-block: 0.3rem;
 }
+
+.bluff-pile-transfer {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding-block: 14px 24px;
+}

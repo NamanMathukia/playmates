@@ -4,11 +4,8 @@ import { botSettings } from '@/core/bots/config';
 import type { Snapshot } from '@/core/multiplayer/contracts';
 import { database } from '@/lib/supabase/server';
 import { decide, decideOnline, observe } from '@/games/do-teen-panch/bot';
-import { botTurn } from '@/games/do-teen-panch/bot-turn';
-import {
-  doTeenPanch,
-  type PublicState,
-} from '@/games/do-teen-panch/definition';
+import { roomBotTurn } from '@/core/bots/room-turn';
+import { doTeenPanch } from '@/games/do-teen-panch/definition';
 import { hasCardBots } from '@/games/catalogue';
 import { sattiAtthi } from '@/games/satti-atthi/definition';
 import { decideSattiAtthi } from '@/games/satti-atthi/bot';
@@ -27,7 +24,7 @@ export async function runBotTurn(room: Snapshot) {
   const now = Date.now();
   if (now - Date.parse(session.updatedAt) < botSettings.delayMs)
     return { code: 'OK' };
-  let seat = botTurn(session.publicState as PublicState, room.players, now);
+  let seat = roomBotTurn(room, now);
   if (seat?.id === room.me) seat = undefined;
   const mangooseWindow =
     room.gameSlug === 'mangoose'

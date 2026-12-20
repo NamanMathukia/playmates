@@ -682,9 +682,12 @@ assert.equal(
   ),
   'f',
 );
+const largeBluffHost = query(
+  "select player_identity_create('LargeBluffHost','mint',repeat('5',64),repeat('6',64))",
+);
 assert.equal(
   bl(
-    `select room_create('${host}','bluff','7K3X9ABM','Large Bluff',12,'{"decks":4}',gen_random_uuid(),false)`,
+    `select room_create('${largeBluffHost}','bluff','7K3X9ABM','Large Bluff',12,'{"decks":4}',gen_random_uuid(),false)`,
   ).code,
   'CREATED',
 );
@@ -827,4 +830,98 @@ assert.equal(
 );
 console.log(
   'Mangoose smoke passed: hidden state, out-of-turn bot call race, seat replacement, and idempotent joint-win persistence.',
+);
+
+const selectionCode = '7K3X9ABP';
+const selectSnap = (id) =>
+  bl(`select room_snapshot('${id}','${selectionCode}',false)`);
+assert.equal(
+  bl(
+    `select room_create('${b}','bluff','${selectionCode}','Challenge smoke',2,'{"decks":1}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+assert.equal(
+  bl(
+    `select room_manage_bot('${b}','${selectionCode}','add_bot','medium',null)`,
+  ).code,
+  'OK',
+);
+const selectionLobby = selectSnap(b);
+const challengerBot = selectionLobby.players.find((p) => p.botDifficulty);
+const [challengeId, tokenFirst, tokenSecond] = Array.from({ length: 3 }, () =>
+  query('select gen_random_uuid()'),
+);
+const challengePublic = {
+  phase: 'challenge_select',
+  active: challengerBot.id,
+  challenge: { id: challengeId, challenger: 1 },
+  votes: [],
+};
+const challengeServer = {
+  ...challengePublic,
+  controllers: [b, challengerBot.id],
+  credit: [b, challengerBot.id],
+  ranking: [],
+  hands: [[], []],
+  challenge: {
+    id: challengeId,
+    challenger: 1,
+    options: [
+      { token: tokenSecond, cardId: 'protected-queen' },
+      { token: tokenFirst, cardId: 'protected-ace' },
+    ],
+  },
+};
+assert.equal(
+  bl(`select game_commit('${b}','${selectionCode}','start',${selectionLobby.revision},null,0,null,null,null,
+  '${JSON.stringify(challengeServer)}','${JSON.stringify(challengePublic)}','{}',null,false)`)
+    .code,
+  'OK',
+);
+const selecting = selectSnap(b);
+assert.ok(!JSON.stringify(selecting).includes(tokenFirst));
+assert.ok(!JSON.stringify(selecting).includes('protected-ace'));
+assert.equal(
+  bl(`select game_commit_bot('${b}','${challengerBot.id}','${selectionCode}',${selecting.revision},'${selecting.session.id}',0,
+  gen_random_uuid(),'pass','{}','{}','{}','{}',null,300000,0)`).code,
+  'INVALID_ACTION',
+);
+assert.equal(
+  bl(`select game_commit_bot('${b}','${challengerBot.id}','${selectionCode}',${selecting.revision},'${selecting.session.id}',0,
+  gen_random_uuid(),'select_challenge_card','{}','${JSON.stringify(challengeServer)}','${JSON.stringify(challengePublic)}','{}',null,300000,0)`)
+    .code,
+  'OK',
+);
+assert.equal(
+  bl(
+    `select room_bluff_authorize('${b}','${selectionCode}','${challengerBot.id}','PanchPlayer')`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  bl(`select room_admit('${registered.id}','${selectionCode}',false,true)`)
+    .code,
+  'JOINED',
+);
+const replacementSelection = selectSnap(registered.id);
+assert.equal(
+  replacementSelection.session.publicState.challenge.id,
+  challengeId,
+);
+assert.deepEqual(replacementSelection.session.privateState.challengeTokens, [
+  tokenSecond,
+  tokenFirst,
+]);
+assert.ok(!JSON.stringify(replacementSelection).includes('protected-queen'));
+assert.ok(!JSON.stringify(selectSnap(b)).includes(tokenFirst));
+assert.equal(replacementSelection.session.publicState.active, registered.id);
+assert.equal(
+  bl(`select game_commit_bot('${b}','${challengerBot.id}','${selectionCode}',${selecting.revision},'${selecting.session.id}',0,
+  gen_random_uuid(),'select_challenge_card','{}','{}','{}','{}',null,300000,0)`)
+    .code,
+  'CONFLICT',
+);
+console.log(
+  'Bluff selection smoke passed: bot phase authorization, replacement token privacy and order, and stale bot rejection.',
 );

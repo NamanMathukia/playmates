@@ -1,0 +1,14 @@
+import type { Snapshot } from '@/core/multiplayer/contracts';
+import { botTurn } from '@/games/do-teen-panch/bot-turn';
+
+export function roomBotTurn(room: Snapshot, now: number) {
+  if (!room.session) return;
+  const state = room.session.publicState as Parameters<typeof botTurn>[0];
+  if (
+    room.gameSlug === 'bluff' &&
+    (state.phase as string) === 'challenge_select'
+  ) {
+    return botTurn({ ...state, phase: 'play' }, room.players, now);
+  }
+  return botTurn(state, room.players, now);
+}

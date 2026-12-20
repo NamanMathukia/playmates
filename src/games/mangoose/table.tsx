@@ -51,21 +51,25 @@ function Table({
   mine: PrivateState | null;
   onLeave?: () => void;
 } & Pick<ViewProps, 'players' | 'viewer' | 'busy' | 'submit'>) {
-  const [selected, setSelected] = useState<Card['id']>();
+  const [playedSelection, setPlayedSelection] = useState<{
+    cardId: string;
+    revealedId?: string;
+  }>();
   const reduced = useReducedMotion();
   const active = s.phase === 'play' && s.active === viewer;
   const ownSeat = (players.find((p) => p.id === viewer)?.seat ?? 1) - 1;
   const name = (i: number) =>
     players.find((p) => p.seat === i + 1)?.name ?? 'Seat ' + (i + 1);
   const own = s.played[ownSeat];
-  const source: Source | undefined =
-    active && selected
-      ? s.revealed?.id === selected
+  const source: Source | undefined = !active
+    ? undefined
+    : playedSelection &&
+        playedSelection.cardId === own?.id &&
+        playedSelection.revealedId === s.revealed?.id
+      ? 'played'
+      : s.revealed
         ? 'revealed'
-        : own?.id === selected
-          ? 'played'
-          : undefined
-      : undefined;
+        : undefined;
   const latest = s.results.at(-1);
   const positions =
     s.played.length === 2
@@ -83,8 +87,10 @@ function Table({
           aria-pressed={source === choice}
           disabled={busy}
           onClick={() =>
-            setSelected((previous) =>
-              previous === card.id ? undefined : card.id,
+            setPlayedSelection(
+              choice === 'played' && source !== 'played'
+                ? { cardId: card.id, revealedId: s.revealed?.id }
+                : undefined,
             )
           }
         >
@@ -262,13 +268,16 @@ function Table({
               <button
                 className="button primary"
                 disabled={busy || Boolean(s.revealed)}
-                onClick={() => submit({ type: 'reveal_card' })}
+                onClick={() => {
+                  setPlayedSelection(undefined);
+                  submit({ type: 'reveal_card' });
+                }}
               >
                 Reveal Card
               </button>
               <button
                 className="button outline"
-                disabled={busy || source !== 'revealed'}
+                disabled={busy || !s.revealed}
                 onClick={() => submit({ type: 'place_own' })}
               >
                 Place on My Pile

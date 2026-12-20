@@ -113,10 +113,9 @@ test('Mangoose preserves a revealed card and scopes penalty cards to the caller'
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await actor.page
-      .getByLabel('Revealed card', { exact: true })
-      .getByRole('button', { name: /Select/ })
-      .click();
+    await expect(
+      actor.page.getByRole('button', { name: 'hearts center, empty' }),
+    ).toBeEnabled();
     await actor.page.getByRole('button', { name: 'Place on My Pile' }).click();
     await expect
       .poll(async () => (await snapshot(caller)).publicState.active)

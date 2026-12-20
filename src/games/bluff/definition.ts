@@ -54,22 +54,44 @@ const declaration = z.object({
   rank,
   count: z.number().int(),
 });
-const reveal = z.object({
+const challenge = z.object({
+  id: z.uuid(),
+  challenger: z.number().int(),
+  options: z.array(z.object({ token: z.uuid(), cardId: z.uuid() })),
+});
+const outcome = {
   declaration,
   challenger: z.number().int(),
-  cards: z.array(card),
-  truthful: z.boolean(),
   winner: z.number().int(),
   loser: z.number().int(),
   collected: z.number().int(),
   next: z.number().int().nullable(),
   until: z.number(),
+};
+const selectedReveal = z.object({
+  ...outcome,
+  selected: card,
+  position: z.number().int().positive(),
+  matched: z.boolean(),
 });
-const event = z.discriminatedUnion('type', [
+// Persisted games may still display a challenge resolved under the previous rules.
+const legacyReveal = z.object({
+  ...outcome,
+  cards: z.array(card),
+  truthful: z.boolean(),
+});
+const reveal = z.union([selectedReveal, legacyReveal]);
+const event = z.union([
   z.object({ type: z.literal('play'), ...declaration.shape }),
   z.object({ type: z.literal('pass'), seat: z.number().int() }),
   z.object({ type: z.literal('discard'), count: z.number().int() }),
-  z.object({ type: z.literal('challenge'), ...reveal.shape }),
+  z.object({
+    type: z.literal('challenge_called'),
+    declaration,
+    challenger: z.number().int(),
+  }),
+  z.object({ type: z.literal('challenge'), ...selectedReveal.shape }),
+  z.object({ type: z.literal('challenge'), ...legacyReveal.shape }),
 ]);
 const finalSeat = z.object({
   seat: z.number().int(),
@@ -85,7 +107,7 @@ const summary = z.object({
 });
 const state = z.object({
   decks: z.number().int(),
-  phase: z.enum(['play', 'reveal', 'vote', 'complete']),
+  phase: z.enum(['play', 'challenge_select', 'reveal', 'vote', 'complete']),
   controllers: z.array(z.string()),
   credit: z.array(z.string().nullable()),
   activeSeat: z.number().int(),
@@ -94,6 +116,8 @@ const state = z.object({
   pile: z.array(card),
   discarded: z.array(card),
   latest: declaration.nullable(),
+  latestBluff: z.boolean().optional(),
+  challenge: challenge.nullable().optional(),
   passes: z.array(z.number().int()),
   pending: z.number().int().nullable(),
   ranking: z.array(z.number().int()),
@@ -111,6 +135,11 @@ const action = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('pass') }),
   z.strictObject({ type: z.literal('challenge') }),
+  z.strictObject({
+    type: z.literal('select_challenge_card'),
+    challengeId: z.uuid(),
+    token: z.uuid(),
+  }),
   z.strictObject({ type: z.literal('advance_reveal') }),
   z.strictObject({ type: z.literal('continue_round') }),
   z.strictObject({ type: z.literal('end_game') }),
@@ -123,8 +152,8 @@ export const revealMs = 2400;
 
 const latestCards = (s: State) =>
   s.latest ? s.pile.slice(-s.latest.count) : [];
-const truthful = (s: State) =>
-  latestCards(s).every((c) => c.rank === s.latest?.rank);
+const wasBluff = (s: State) =>
+  s.latestBluff ?? latestCards(s).some((c) => c.rank !== s.latest?.rank);
 const available = (s: State, seat: number) =>
   !s.ranking.includes(seat) && s.pending !== seat;
 function nextSeat(s: State, seat: number) {
@@ -157,11 +186,13 @@ function finish(s: State, at: number) {
 }
 function clear(s: State) {
   s.latest = null;
+  s.latestBluff = false;
+  s.challenge = null;
   s.pile = [];
   s.passes = [];
 }
 function acceptPrevious(s: State) {
-  if (s.latest && !truthful(s)) s.stats[s.latest.seat].successful++;
+  if (s.latest && wasBluff(s)) s.stats[s.latest.seat].successful++;
   confirm(s);
 }
 function publicCounters(value: z.infer<typeof stats>) {
@@ -229,6 +260,8 @@ export function createBluff(
       discarded: remaining,
       pile: [],
       latest: null,
+      latestBluff: false,
+      challenge: null,
       passes: [],
       pending: null,
       ranking: [],
@@ -275,6 +308,69 @@ export function createBluff(
         s.phase = s.reveal.next === null ? 'vote' : 'play';
         return s;
       }
+      if (s.phase === 'challenge_select') {
+        const pending = s.challenge;
+        const previous = s.latest;
+        if (
+          a.type !== 'select_challenge_card' ||
+          !pending ||
+          !previous ||
+          pending.id !== a.challengeId ||
+          pending.challenger !== seat ||
+          s.activeSeat !== seat ||
+          !available(s, seat)
+        )
+          return null;
+        const position = pending.options.findIndex(
+          (option) => option.token === a.token,
+        );
+        if (position < 0) return null;
+        const selected = latestCards(s).find(
+          (card) => card.id === pending.options[position].cardId,
+        );
+        if (!selected) return null;
+        const matched = selected.rank === previous.rank;
+        const loser = matched ? seat : previous.seat;
+        const winner = matched ? previous.seat : seat;
+        const collected = s.pile.length;
+        s.stats[seat].challenges++;
+        if (matched) {
+          s.stats[seat].incorrect++;
+          // Truth-dependent accounting is independent of which seat wins.
+          if (wasBluff(s)) s.stats[previous.seat].successful++;
+          confirm(s);
+        } else {
+          s.stats[seat].correct++;
+          s.stats[previous.seat].failed++;
+          s.pending = null;
+        }
+        s.hands[loser].push(...s.pile);
+        s.stats[loser].collected += collected;
+        s.stats[loser].largest = Math.max(s.stats[loser].largest, collected);
+        clear(s);
+        const now = random.now();
+        const next = finish(s, now)
+          ? null
+          : matched && available(s, previous.seat)
+            ? previous.seat
+            : seat;
+        s.phase = 'reveal';
+        if (next !== null) s.activeSeat = next;
+        s.reveal = {
+          declaration: previous,
+          challenger: seat,
+          selected,
+          position: position + 1,
+          matched,
+          winner,
+          loser,
+          collected,
+          next,
+          until: now + revealMs,
+        };
+        s.history.push({ type: 'challenge', ...s.reveal });
+        return s;
+      }
       if (s.phase === 'vote') {
         if (a.type === 'end_game') return { ...s, phase: 'complete' };
         if (a.type !== 'continue_round' || s.votes.includes(actor)) return null;
@@ -312,11 +408,12 @@ export function createBluff(
         const stats = s.stats[seat];
         stats.played += selected.length;
         stats.declarations++;
-        if (selected.every((card) => card.rank === a.rank)) stats.truthful++;
-        else stats.bluffs++;
+        s.latestBluff = selected.some((card) => card.rank !== a.rank);
+        if (s.latestBluff) stats.bluffs++;
+        else stats.truthful++;
         s.history.push({ type: 'play', ...declaration });
         if (s.ranking.length === s.hands.length - 1) {
-          if (!truthful(s)) stats.successful++;
+          if (wasBluff(s)) stats.successful++;
           // The final seat receives the remaining placing; there is no eligible challenger.
           s.pending = null;
           finish(s, random.now());
@@ -354,44 +451,21 @@ export function createBluff(
         return s;
       }
       if (a.type !== 'challenge') return null;
-      const honest = truthful(s);
-      const cards = latestCards(s);
-      const loser = honest ? seat : previous.seat;
-      const winner = honest ? previous.seat : seat;
-      const collected = s.pile.length;
-      s.stats[seat].challenges++;
-      if (honest) {
-        s.stats[seat].incorrect++;
-        confirm(s);
-      } else {
-        s.stats[seat].correct++;
-        s.stats[previous.seat].failed++;
-        s.pending = null;
-      }
-      s.hands[loser].push(...s.pile);
-      s.stats[loser].collected += collected;
-      s.stats[loser].largest = Math.max(s.stats[loser].largest, collected);
-      clear(s);
-      const now = random.now();
-      const next = finish(s, now)
-        ? null
-        : honest && available(s, previous.seat)
-          ? previous.seat
-          : seat;
-      s.phase = 'reveal';
-      if (next !== null) s.activeSeat = next;
-      s.reveal = {
+      s.phase = 'challenge_select';
+      s.reveal = null;
+      s.challenge = {
+        id: crypto.randomUUID(),
+        challenger: seat,
+        options: random.shuffle(latestCards(s)).map((card) => ({
+          token: crypto.randomUUID(),
+          cardId: card.id,
+        })),
+      };
+      s.history.push({
+        type: 'challenge_called',
         declaration: previous,
         challenger: seat,
-        cards,
-        truthful: honest,
-        winner,
-        loser,
-        collected,
-        next,
-        until: now + revealMs,
-      };
-      s.history.push({ type: 'challenge', ...s.reveal });
+      });
       return s;
     },
     publicState(s: State) {
@@ -407,6 +481,9 @@ export function createBluff(
         active: s.controllers[s.activeSeat],
         activeSeat: s.activeSeat,
         latest: s.latest,
+        challenge: s.challenge
+          ? { id: s.challenge.id, challenger: s.challenge.challenger }
+          : null,
         pile: s.pile.length,
         passes: s.passes,
         pending: s.pending,
@@ -442,6 +519,10 @@ export function createBluff(
         id,
         seat,
         hand: seat >= 0 && !s.ranking.includes(seat) ? s.hands[seat] : [],
+        challengeTokens:
+          s.challenge?.challenger === seat
+            ? s.challenge.options.map((option) => option.token)
+            : [],
       };
     },
     result(s: State) {

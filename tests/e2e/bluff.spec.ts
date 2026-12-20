@@ -71,9 +71,21 @@ test('two Bluff players can challenge, reconnect and unanimously replay', async 
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await opener.page.getByRole('button', { name: 'Select All' }).click();
+    const wrong = opening.privateState.hand
+      .filter((c) => c.rank !== 'A')
+      .slice(0, 2);
+    for (const card of wrong) {
+      const button = opener.page.getByRole('button', {
+        name: card.rank + ' of ' + card.suit,
+        exact: true,
+      });
+      await button
+        .and(opener.page.locator('[aria-pressed=false]'))
+        .first()
+        .click();
+    }
     await opener.page.getByLabel('Declared rank').selectOption('A');
-    await opener.page.getByRole('button', { name: 'Play 104 Aces' }).click();
+    await opener.page.getByRole('button', { name: 'Play 2 Aces' }).click();
     await expect(
       opponent.page.getByRole('button', { name: 'Call Bluff' }),
     ).toBeVisible();
@@ -81,8 +93,22 @@ test('two Bluff players can challenge, reconnect and unanimously replay', async 
     for (const card of opening.privateState.hand)
       expect(JSON.stringify(before)).not.toContain(card.id);
     await opponent.page.getByRole('button', { name: 'Call Bluff' }).click();
+    const region = opponent.page.getByRole('region', {
+      name: 'Challenge selection',
+    });
+    await expect(region.getByRole('button', { name: /^Card / })).toHaveCount(2);
+    const waiting = await snap(opponent);
+    expect((await snap(opener)).privateState.challengeTokens).toEqual([]);
+    await opponent.page.reload();
+    expect((await snap(opponent)).privateState.challengeTokens).toEqual(
+      waiting.privateState.challengeTokens,
+    );
+    await region.getByRole('button', { name: 'Card 1', exact: true }).click();
+    await region.getByRole('button', { name: 'Reveal Selected Card' }).click();
     await expect(
-      opener.page.getByRole('heading', { name: 'Bluff caught' }),
+      opener.page.getByRole('heading', {
+        name: 'Selected card did not match — challenge successful',
+      }),
     ).toBeVisible();
     await opener.page.reload();
     expect((await snap(opener)).privateState.hand).toHaveLength(104);

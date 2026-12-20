@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { newerSnapshot, type Snapshot } from './contracts';
 import { botSettings } from '@/core/bots/config';
 import { hasCardBots } from '@/games/catalogue';
-import { botTurn } from '@/games/do-teen-panch/bot-turn';
-import type { PublicState } from '@/games/do-teen-panch/definition';
+import { roomBotTurn } from '@/core/bots/room-turn';
 import { requestJson } from './http-client';
 
 type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline';
@@ -179,9 +178,7 @@ export function useRoom(initial: Snapshot) {
     };
   }, [roomId, code]);
   const session = hasCardBots(room.gameSlug) ? room.session : null;
-  const seat = session
-    ? botTurn(session.publicState as PublicState, room.players, now)
-    : undefined;
+  const seat = session ? roomBotTurn(room, now) : undefined;
   const revealUntil =
     room.gameSlug === 'bluff' && session
       ? (session.publicState as { phase?: string; reveal?: { until: number } })

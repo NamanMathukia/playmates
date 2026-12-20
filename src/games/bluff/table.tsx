@@ -167,6 +167,48 @@ function Hand({
     </section>
   );
 }
+function ChallengeSelection({
+  tokens,
+  busy,
+  choose,
+}: {
+  tokens: string[];
+  busy: boolean;
+  choose: (token: string) => void;
+}) {
+  const [selected, setSelected] = useState<string>();
+  return (
+    <>
+      <p>Select one card to reveal.</p>
+      <div
+        className="panch-hand bluff-hand"
+        aria-label="Face-down challenge cards"
+      >
+        {tokens.map((token, i) => (
+          <button
+            type="button"
+            key={token}
+            className="panch-card panch-back"
+            aria-label={'Card ' + (i + 1)}
+            aria-pressed={selected === token}
+            disabled={busy}
+            onClick={() => setSelected(token)}
+          >
+            ✦
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="button primary"
+        disabled={busy || !selected}
+        onClick={() => selected && choose(selected)}
+      >
+        Reveal Selected Card
+      </button>
+    </>
+  );
+}
 export function BluffTable({
   publicState,
   privateState,
@@ -182,6 +224,8 @@ export function BluffTable({
   const name = (seat: number) =>
     players.find((p) => p.seat === seat + 1)?.name ?? 'Seat ' + (seat + 1);
   const result = s.result;
+  const selection = s.phase === 'challenge_select' ? s.challenge : null;
+  const outcome = s.phase === 'reveal' ? s.reveal : null;
   return (
     <div className="panch bluff-table">
       <header>
@@ -201,8 +245,9 @@ export function BluffTable({
           </p>
           <p>
             On your turn, play, pass, or challenge the latest declaration. The
-            loser of a challenge takes the entire pile. If everyone else passes,
-            the pile is discarded.
+            challenger selects one face-down card from that declaration. The
+            selected rank decides who takes the entire pile. If everyone else
+            passes, the pile is discarded.
           </p>
           <p>
             Your last declaration must be resolved before you earn a place.
@@ -280,38 +325,115 @@ export function BluffTable({
           </div>
         )}
       </section>
-      {s.phase === 'reveal' && s.reveal && (
+      {selection && s.latest && (
+        <section
+          className="form-panel bluff-reveal"
+          aria-label="Challenge selection"
+        >
+          <h3>{name(selection.challenger)} called Bluff</h3>
+          <p>
+            {name(s.latest.seat)} declared{' '}
+            {claim(s.latest.count, s.latest.rank)}. {s.pile} cards in the pile.
+          </p>
+          {s.active === viewer && mine?.challengeTokens?.length ? (
+            <ChallengeSelection
+              key={selection.id}
+              tokens={mine.challengeTokens}
+              busy={busy}
+              choose={(token) =>
+                submit({
+                  type: 'select_challenge_card',
+                  challengeId: selection.id,
+                  token,
+                })
+              }
+            />
+          ) : (
+            <p role="status">
+              {name(selection.challenger)} is selecting a card to reveal.
+            </p>
+          )}
+        </section>
+      )}
+      {outcome && (
         <section
           className="form-panel bluff-reveal"
           aria-label="Challenge result"
         >
-          <h3>{s.reveal.truthful ? 'Truthful declaration' : 'Bluff caught'}</h3>
+          <h3>
+            {'matched' in outcome
+              ? outcome.matched
+                ? 'Selected card matched — challenge failed'
+                : 'Selected card did not match — challenge successful'
+              : outcome.truthful
+                ? 'Truthful declaration'
+                : 'Bluff caught'}
+          </h3>
           <p>
-            {name(s.reveal.challenger)} challenged{' '}
-            {name(s.reveal.declaration.seat)}’s{' '}
-            {claim(s.reveal.declaration.count, s.reveal.declaration.rank)}.
+            {name(outcome.challenger)} challenged{' '}
+            {name(outcome.declaration.seat)}’s{' '}
+            {claim(outcome.declaration.count, outcome.declaration.rank)}.
           </p>
-          <div className="panch-hand">
-            {s.reveal.cards.map((card) => (
-              <motion.div
-                key={card.id}
-                className="panch-card"
-                aria-label={label(card)}
-                initial={reduced ? false : { rotateY: 90 }}
-                animate={{ rotateY: 0 }}
-              >
-                <Face card={card} />
-              </motion.div>
-            ))}
+          <div className="panch-hand bluff-hand">
+            {Array.from({ length: outcome.declaration.count }, (_, i) => {
+              const shown =
+                'selected' in outcome
+                  ? outcome.position === i + 1
+                    ? outcome.selected
+                    : undefined
+                  : outcome.cards[i];
+              return shown ? (
+                <motion.div
+                  key={i}
+                  className="panch-card"
+                  aria-label={label(shown)}
+                  initial={reduced ? false : { rotateY: 90 }}
+                  animate={{ rotateY: 0 }}
+                >
+                  <Face card={shown} />
+                </motion.div>
+              ) : (
+                <div
+                  key={i}
+                  className="panch-card panch-back"
+                  aria-label={'Card ' + (i + 1) + ' remains face down'}
+                  role="img"
+                >
+                  ✦
+                </div>
+              );
+            })}
           </div>
+          <div className="bluff-pile-transfer" aria-hidden="true">
+            <motion.div
+              className="panch-card panch-back"
+              initial={reduced ? false : { x: 0, y: 0, opacity: 1 }}
+              animate={
+                reduced
+                  ? { opacity: 1 }
+                  : {
+                      x: outcome.loser === mine?.seat ? 0 : 60,
+                      y: outcome.loser === mine?.seat ? 22 : -12,
+                      opacity: 0.35,
+                    }
+              }
+              transition={{ delay: reduced ? 0 : 0.35, duration: 0.45 }}
+            >
+              {outcome.collected}
+            </motion.div>
+          </div>
+          <motion.p
+            initial={reduced ? false : { opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: reduced ? 0 : 0.25 }}
+          >
+            {name(outcome.winner)} wins the challenge. {name(outcome.loser)}{' '}
+            collects {outcome.collected} cards.
+          </motion.p>
           <p>
-            {name(s.reveal.winner)} wins the challenge. {name(s.reveal.loser)}{' '}
-            collects {s.reveal.collected} cards.
-          </p>
-          <p>
-            {s.reveal.next === null
+            {outcome.next === null
               ? 'Final rankings are ready.'
-              : name(s.reveal.next) + ' starts the next pile.'}
+              : name(outcome.next) + ' starts the next pile.'}
           </p>
         </section>
       )}
@@ -446,19 +568,37 @@ export function BluffTable({
                   ? name(event.seat) + ' passed'
                   : event.type === 'discard'
                     ? event.count + ' cards discarded face down'
-                    : name(event.challenger) +
-                      ' challenged ' +
-                      name(event.declaration.seat) +
-                      ' · ' +
-                      (event.truthful ? 'truthful' : 'bluff caught') +
-                      ' · ' +
-                      event.cards
-                        .map((c) => c.rank + suitSymbols[c.suit])
-                        .join(' ') +
-                      ' · ' +
-                      name(event.loser) +
-                      ' collected ' +
-                      event.collected}
+                    : event.type === 'challenge_called'
+                      ? name(event.challenger) +
+                        ' called Bluff on ' +
+                        name(event.declaration.seat)
+                      : 'selected' in event
+                        ? name(event.challenger) +
+                          ' selected Card ' +
+                          event.position +
+                          ' · ' +
+                          label(event.selected) +
+                          ' · ' +
+                          (event.matched
+                            ? 'matched, challenge failed'
+                            : 'did not match, challenge successful') +
+                          ' · ' +
+                          name(event.loser) +
+                          ' collected ' +
+                          event.collected
+                        : name(event.challenger) +
+                          ' challenged ' +
+                          name(event.declaration.seat) +
+                          ' · ' +
+                          (event.truthful ? 'truthful' : 'bluff caught') +
+                          ' · ' +
+                          event.cards
+                            .map((c) => c.rank + suitSymbols[c.suit])
+                            .join(' ') +
+                          ' · ' +
+                          name(event.loser) +
+                          ' collected ' +
+                          event.collected}
             </li>
           ))}
         </ol>
