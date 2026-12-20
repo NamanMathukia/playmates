@@ -182,15 +182,23 @@ export function useRoom(initial: Snapshot) {
   const seat = session
     ? botTurn(session.publicState as PublicState, room.players, now)
     : undefined;
+  const revealUntil =
+    room.gameSlug === 'bluff' && session
+      ? (session.publicState as { phase?: string; reveal?: { until: number } })
+          .phase === 'reveal'
+        ? (session.publicState as { reveal?: { until: number } }).reveal?.until
+        : undefined
+      : undefined;
   const due =
-    session?.updatedAt && seat && seat.id !== room.me
+    revealUntil ??
+    (session?.updatedAt && seat && seat.id !== room.me
       ? Math.max(
           Date.parse(session.updatedAt) + botSettings.delayMs,
           seat.botDifficulty
             ? 0
             : Date.parse(seat.lastSeen) + botSettings.takeoverMs,
         )
-      : null;
+      : null);
   const sessionId = session?.id;
   const sessionVersion = session?.version;
   const seatHeartbeat = room.players.find(

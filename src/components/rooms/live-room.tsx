@@ -29,6 +29,7 @@ import { GameArt } from '@/components/games/art';
 import { hasCardBots, type Game } from '@/games/catalogue';
 import { botSettings } from '@/core/bots/config';
 import { AddBot, ManageBot } from './bot-controls';
+import { BluffReplacement } from '@/games/bluff/replacement';
 import { sessionViews } from '@/games/session-views';
 
 export function LiveRoom({
@@ -87,6 +88,8 @@ export function LiveRoom({
         return;
       }
       if (response.code !== 'OK') setError(messageFor(response.code));
+      if (response.code === 'OK' && input.op === 'bluff_invite')
+        setStatus('Replacement authorized. Share the room link.');
       if (input.op !== 'react') refresh();
     } catch {
       setError(messageFor('UNAVAILABLE'));
@@ -412,8 +415,11 @@ export function LiveRoom({
               </div>
               {host && !canStart(room) && (
                 <p className="fineprint">
-                  Start with at least {room.minimum} players when everyone is
-                  ready.
+                  Start with{' '}
+                  {game.slug === 'bluff'
+                    ? room.capacity
+                    : 'at least ' + room.minimum}{' '}
+                  players when everyone is ready.
                 </p>
               )}
             </section>
@@ -422,6 +428,14 @@ export function LiveRoom({
         <aside className="form-panel room-side">
           <GameArt art={game.art} />
           <h2>Invite your mates.</h2>
+          {host && playing && game.slug === 'bluff' && (
+            <BluffReplacement
+              room={room}
+              now={now}
+              busy={Boolean(busy)}
+              submit={(input) => void command(input)}
+            />
+          )}
           <p>Share the room code or send the invite link.</p>
           <div className="room-code">
             <span>ROOM CODE</span>

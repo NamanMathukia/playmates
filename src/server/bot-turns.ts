@@ -14,6 +14,8 @@ import { sattiAtthi } from '@/games/satti-atthi/definition';
 import { decideSattiAtthi } from '@/games/satti-atthi/bot';
 import { mendikot } from '@/games/mendikot/definition';
 import { decideMendikot } from '@/games/mendikot/bot';
+import { bluff } from '@/games/bluff/definition';
+import { decideBluff } from '@/games/bluff/bot';
 import { gameEngines } from '@/games/engine';
 
 export async function runBotTurn(room: Snapshot) {
@@ -47,7 +49,15 @@ export async function runBotTurn(room: Snapshot) {
   };
   const engine = gameEngines[room.gameSlug];
   let transition;
-  if (room.gameSlug === 'mendikot') {
+  if (room.gameSlug === 'bluff') {
+    const state = bluff.state.parse(data.state);
+    const action = decideBluff(
+      bluff.publicState(state),
+      bluff.privateState(state, seat.id),
+      seat.botDifficulty ?? 'medium',
+    );
+    transition = action && engine.transition(state, action, context);
+  } else if (room.gameSlug === 'mendikot') {
     const state = mendikot.state.parse(data.state);
     const action = decideMendikot(
       mendikot.publicState(state),

@@ -1,5 +1,5 @@
 insert into public.games (slug,name,description,category,artwork_key,min_players,max_players,availability,configuration_schema) values
-('bluff','Bluff','Play your hand close and your poker face closer. Can your friends call your bluff?','cards','bluff',3,8,'coming-soon','{}'),
+('bluff','Bluff','Play face-down cards, challenge suspicious declarations, and race to empty your hand.','cards','bluff',2,12,'available','{"decks":{"minimum":1,"maximum":4}}'),
 ('mendikot','Mendikot','Play in two teams of two and capture the four tens. Choose Open Trump or discover trump during play.','cards','mendikot',4,4,'available','{"mode":{"enum":["open","cut"]}}'),
 ('rummy','Rummy','Build sequences, race to finish, and make every draw count.','cards','rummy',2,6,'coming-soon','{}'),
 ('judgement','Judgement','Call your tricks before the round begins, then play to your prediction.','cards','judgement',3,6,'coming-soon','{}'),

@@ -541,3 +541,153 @@ assert.equal(
 console.log(
   'Mendikot smoke passed: seat claim race, private state, reconnect, human and bot replacement, same session and preserved Kot.',
 );
+
+const bluffCode = '7K3X9ABL';
+const bl = (sql) => JSON.parse(query(sql));
+const blSnap = (id) => bl(`select room_snapshot('${id}','${bluffCode}',false)`);
+assert.equal(
+  bl(
+    `select room_create('${host}','bluff','${bluffCode}','Bluff smoke',3,'{"decks":4}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+assert.equal(
+  bl(`select room_admit('${a}','${bluffCode}',false,true)`).code,
+  'JOINED',
+);
+assert.equal(
+  bl(`select room_change('${a}','${bluffCode}','ready',null,true,false)`).code,
+  'OK',
+);
+assert.equal(
+  bl(`select room_manage_bot('${host}','${bluffCode}','add_bot','medium',null)`)
+    .code,
+  'OK',
+);
+const bluffLobby = blSnap(host);
+const bluffBot = bluffLobby.players.find((p) => p.botDifficulty);
+const bluffEngine = JSON.stringify({
+  phase: 'play',
+  controllers: [host, a, bluffBot.id],
+  credit: [host, a, bluffBot.id],
+  votes: [],
+  ranking: [],
+  hands: [['host hand'], ['guest hand'], ['bot hand']],
+  matches: [],
+});
+const bluffPublic = JSON.stringify({
+  phase: 'play',
+  active: bluffBot.id,
+  votes: [],
+});
+assert.equal(
+  bl(`select game_commit('${host}','${bluffCode}','start',${bluffLobby.revision},null,0,null,null,null,
+  '${bluffEngine}','${bluffPublic}','{"${host}":{"hand":["host hand"]},"${a}":{"hand":["guest hand"]}}',null,false)`)
+    .code,
+  'OK',
+);
+const blBefore = blSnap(host);
+const blSession = blBefore.session.id;
+assert.ok(!JSON.stringify(blBefore).includes('bot hand'));
+assert.ok(!JSON.stringify(blBefore).includes('guest hand'));
+assert.equal(
+  bl(`select room_admit('${b}','${bluffCode}',false,true)`).code,
+  'GAME_STARTED',
+);
+assert.equal(
+  bl(
+    `select room_bluff_authorize('${a}','${bluffCode}','${bluffBot.id}','PanchPlayer')`,
+  ).code,
+  'ACCESS_DENIED',
+);
+assert.equal(
+  bl(
+    `select room_bluff_authorize('${host}','${bluffCode}','${a}','PanchPlayer')`,
+  ).code,
+  'CONFLICT',
+);
+assert.equal(
+  bl(
+    `select room_bluff_authorize('${host}','${bluffCode}','${bluffBot.id}','PanchPlayer')`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  bl(`select room_admit('${b}','${bluffCode}',false,true)`).code,
+  'GAME_STARTED',
+);
+assert.equal(
+  bl(`select room_admit('${registered.id}','${bluffCode}',false,true)`).code,
+  'JOINED',
+);
+const blReplacement = blSnap(registered.id);
+assert.equal(blReplacement.session.id, blSession);
+assert.equal(blReplacement.session.publicState.active, registered.id);
+assert.equal(blReplacement.session.privateState.hand[0], 'bot hand');
+assert.equal(
+  blReplacement.players.find((p) => p.id === registered.id).seat,
+  bluffBot.seat,
+);
+assert.equal(blReplacement.session.version, blBefore.session.version + 1);
+assert.equal(
+  bl(`select game_commit_bot('${host}','${bluffBot.id}','${bluffCode}',${blBefore.revision},'${blSession}',${blBefore.session.version},
+  gen_random_uuid(),'pass','{}','{}','{}','{}',null,300000,0)`).code,
+  'CONFLICT',
+);
+assert.equal(
+  bl(`select room_change('${a}','${bluffCode}','leave',null,null,false)`).code,
+  'OK',
+);
+assert.equal(blSnap(a).code, 'ACCESS_DENIED');
+const blAfter = blSnap(host);
+assert.ok(blAfter.players.some((p) => p.botDifficulty && p.seat === 2));
+assert.equal(
+  query(
+    `select state->'credit'->1 from game_server_states where session_id='${blSession}'`,
+  ),
+  'null',
+);
+const blScores = JSON.stringify({
+  phase: 'vote',
+  active: host,
+  votes: [],
+  matches: [
+    {
+      seats: [
+        { controller: host, place: 1 },
+        { controller: null, place: 2 },
+        { controller: null, place: 3 },
+      ],
+    },
+  ],
+});
+const blReceipt = query('select gen_random_uuid()');
+const blCommit = () =>
+  bl(`select game_commit('${host}','${bluffCode}','action',${blAfter.revision},'${blSession}',${blAfter.session.version},'${blReceipt}','pass',
+  '{}','${blScores}','${blScores}','{}',null,false)`);
+assert.equal(blCommit().code, 'OK');
+assert.equal(blCommit().code, 'OK');
+assert.equal(
+  query(`select count(*) from bluff_matches where session_id='${blSession}'`),
+  '1',
+);
+assert.equal(query(`select player_match_summary('${host}')->>'won'`), '1');
+assert.equal(
+  query(`select player_match_summary('${registered.id}')->>'played'`),
+  '0',
+);
+assert.equal(
+  query(
+    "select has_table_privilege('authenticated','public.bluff_matches','select')",
+  ),
+  'f',
+);
+assert.equal(
+  bl(
+    `select room_create('${host}','bluff','7K3X9ABM','Large Bluff',12,'{"decks":4}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+console.log(
+  'Bluff smoke passed: private hands, authorized replacement, stale bot rejection, leave coverage, idempotent statistics and 12-seat capacity.',
+);

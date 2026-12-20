@@ -113,6 +113,13 @@ export async function createRoom(
   return failure('UNAVAILABLE');
 }
 export async function roomCommand(actor: string, code: string, input: Command) {
+  if (input.op === 'bluff_invite')
+    return rpc('room_bluff_authorize', {
+      p_actor: actor,
+      p_code: code,
+      p_target: input.target,
+      p_username: input.username,
+    });
   if (input.op === 'select_seat')
     return rpc('room_mendikot_seat', {
       p_actor: actor,
@@ -121,7 +128,25 @@ export async function roomCommand(actor: string, code: string, input: Command) {
     });
   if (input.op === 'bot_tick') {
     const room = await getRoom(actor, code);
-    return isSnapshot(room) ? runBotTurn(room) : room;
+    if (!isSnapshot(room)) return room;
+    const session = room.session;
+    if (
+      room.gameSlug === 'bluff' &&
+      session &&
+      (session.publicState as { phase?: string }).phase === 'reveal'
+    ) {
+      const due = (session.publicState as { reveal?: { until: number } }).reveal
+        ?.until;
+      if (due === undefined || Date.now() < due) return failure('OK');
+      return roomCommand(actor, code, {
+        op: 'action',
+        sessionId: session.id,
+        expectedVersion: session.version,
+        actionId: crypto.randomUUID(),
+        action: { type: 'advance_reveal' },
+      });
+    }
+    return runBotTurn(room);
   }
   if (
     input.op === 'add_bot' ||
@@ -184,7 +209,8 @@ export async function roomCommand(actor: string, code: string, input: Command) {
       return failure('INVALID_ACTION');
     if (input.op === 'start' && room.status === 'lobby') {
       if (
-        room.players.length < room.minimum ||
+        room.players.length <
+          (room.gameSlug === 'bluff' ? room.capacity : room.minimum) ||
         room.players.some((p) => !p.ready)
       )
         return failure('NOT_READY');

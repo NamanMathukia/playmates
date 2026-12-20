@@ -1,6 +1,7 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { BluffTable } from './bluff/table';
 import { MendikotTable } from './mendikot/table';
 import { SattiTable } from './satti-atthi/table';
 import { PanchTable } from './do-teen-panch/table';
@@ -78,4 +79,5 @@ export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
     'do-teen-panch': PanchTable,
     'satti-atthi': SattiTable,
     mendikot: MendikotTable,
+    bluff: BluffTable,
   };

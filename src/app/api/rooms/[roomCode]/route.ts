@@ -15,7 +15,11 @@ export function POST(request: Request, { params }: Context) {
     const code = parseRoomCode((await params).roomCode);
     return respond(
       code
-        ? await roomCommand(actor, code, roomInput.parse(await body(request)))
+        ? await roomCommand(
+            actor,
+            code,
+            roomInput.parse(await body(request, 12 * 1024)),
+          )
         : { code: 'INVALID_INVITE' },
     );
   });

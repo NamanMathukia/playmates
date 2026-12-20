@@ -104,7 +104,13 @@ describe('multiplayer contracts', () => {
     for (const game of catalogue) {
       expect(game.max).toBeGreaterThanOrEqual(game.min);
       expect(categories.map(([id]) => id)).toContain(game.category);
-      if (game.category === 'cards') {
+      if (game.slug === 'bluff') {
+        expect([game.min, game.max, game.availability]).toEqual([
+          2,
+          12,
+          'available',
+        ]);
+      } else if (game.category === 'cards') {
         const seats =
           game.slug === 'mendikot'
             ? 4

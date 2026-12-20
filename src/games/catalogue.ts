@@ -29,7 +29,10 @@ export type Game = {
   }[];
 };
 export const hasCardBots = (slug: string) =>
-  slug === 'do-teen-panch' || slug === 'satti-atthi' || slug === 'mendikot';
+  slug === 'do-teen-panch' ||
+  slug === 'satti-atthi' ||
+  slug === 'mendikot' ||
+  slug === 'bluff';
 export const catalogue: Game[] = [
   {
     identifier: 'GAME_001',
@@ -64,12 +67,18 @@ export const catalogue: Game[] = [
   {
     slug: 'bluff',
     name: 'Bluff',
-    description: 'Keep a straight face. Your friends are watching.',
+    description:
+      'Play face-down cards, challenge suspicious declarations, and race to empty your hand.',
     category: 'cards',
     art: 'bluff',
-    min: 3,
-    max: 8,
-    availability: 'coming-soon',
+    min: 2,
+    max: 12,
+    availability: 'available',
+    options: [
+      { key: 'decks', label: 'Number of decks', min: 1, max: 4, value: 1 },
+    ],
+    rules:
+      'Declare one rank and play any cards face down. On your turn, match the declared rank, pass, or challenge the latest play. An empty hand only earns a place once its last declaration is resolved.',
   },
   {
     slug: 'mendikot',

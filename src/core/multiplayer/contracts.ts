@@ -80,6 +80,14 @@ export const roomInput = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('remove_bot'), target: z.uuid() }),
   z.strictObject({ op: z.literal('bot_tick') }),
   z.strictObject({
+    op: z.literal('bluff_invite'),
+    target: z.uuid(),
+    username: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_]{3,20}$/),
+  }),
+  z.strictObject({
     op: z.literal('select_seat'),
     seat: z.number().int().min(1).max(4),
   }),
@@ -138,7 +146,8 @@ export type Snapshot = {
 export const canStart = (room: Snapshot) =>
   room.status === 'lobby' &&
   room.hostId === room.me &&
-  room.players.length >= room.minimum &&
+  room.players.length >=
+    (room.gameSlug === 'bluff' ? room.capacity : room.minimum) &&
   room.players.every((player) => player.ready);
 export const newerSnapshot = (previous: Snapshot, next: Snapshot) =>
   next.id === previous.id && next.revision >= previous.revision;

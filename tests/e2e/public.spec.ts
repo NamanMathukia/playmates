@@ -15,7 +15,7 @@ test('landing, navigation, and authentication entry at supported widths', async 
     page.getByRole('heading', { name: 'Find your next favourite.' }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: /Bluff/ })).toContainText(
-    'Coming soon',
+    'Available',
   );
   await expect(page.getByRole('link', { name: /Mendikot/ })).toContainText(
     'Available',
