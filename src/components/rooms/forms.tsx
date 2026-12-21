@@ -1,4 +1,5 @@
 'use client';
+import { TeenPattiOptions } from '@/games/teen-patti/options';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -82,6 +83,9 @@ export function HostForm({ game }: { game: Game }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const attempt = useRef<{ body: string; id: string } | null>(null);
+  const [capacity, setCapacity] = useState(
+    Math.min(game.max, Math.max(game.min, 4)),
+  );
   const pending = useRef(false);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,12 +101,19 @@ export function HostForm({ game }: { game: Game }) {
       configuration:
         game.slug === 'mendikot'
           ? { mode: form.get('mode') }
-          : Object.fromEntries(
-              (game.options ?? []).map((option) => [
-                option.key,
-                Number(form.get(option.key)),
-              ]),
-            ),
+          : game.slug === 'teen-patti'
+            ? Object.fromEntries(
+                ['rounds', 'points', 'strategy', 'mode', 'pool'].map((key) => [
+                  key,
+                  Number(form.get(key)),
+                ]),
+              )
+            : Object.fromEntries(
+                (game.options ?? []).map((option) => [
+                  option.key,
+                  Number(form.get(option.key)),
+                ]),
+              ),
     };
     const body = JSON.stringify(payload);
     if (attempt.current?.body !== body)
@@ -149,7 +160,8 @@ export function HostForm({ game }: { game: Game }) {
           <select
             id="capacity"
             name="capacity"
-            defaultValue={Math.min(game.max, Math.max(game.min, 4))}
+            value={capacity}
+            onChange={(event) => setCapacity(Number(event.target.value))}
           >
             {Array.from(
               { length: game.max - game.min + 1 },
@@ -169,6 +181,7 @@ export function HostForm({ game }: { game: Game }) {
           </select>
         </>
       )}
+      {game.slug === 'teen-patti' && <TeenPattiOptions capacity={capacity} />}
       {game.options?.map((option) => (
         <label key={option.key}>
           {option.label}
@@ -223,6 +236,7 @@ export function AutoJoin({ roomCode }: { roomCode: string }) {
   } | null>(null);
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const key = roomCode + ':' + attempt;
     if (request.current?.key !== key)
       request.current = {
@@ -237,7 +251,10 @@ export function AutoJoin({ roomCode }: { roomCode: string }) {
           router.replace(
             path + (result.status === 'playing' ? '/play' : '/lobby'),
           );
-        else if (result.code === 'ROOM_FULL') router.replace(path + '/full');
+        else if (result.code === 'WAITING_FOR_ROUND') {
+          setError(result.code);
+          timer = setTimeout(() => setAttempt((value) => value + 1), 4500);
+        } else if (result.code === 'ROOM_FULL') router.replace(path + '/full');
         else if (result.code === 'AUTH_REQUIRED')
           router.replace('/login?next=' + encodeURIComponent(path));
         else setError(result.code);
@@ -247,8 +264,13 @@ export function AutoJoin({ roomCode }: { roomCode: string }) {
       });
     return () => {
       active = false;
+      clearTimeout(timer);
     };
   }, [roomCode, attempt, router]);
+  if (error === 'WAITING_FOR_ROUND')
+    return (
+      <Loading text="Waiting for the next round. You will inherit this seat’s match score and statistics." />
+    );
   if (!error) return <Loading text="Checking your seat…" />;
   return (
     <>

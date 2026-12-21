@@ -43,9 +43,13 @@ export const hasCardBots = (slug: string) =>
   slug === 'mendikot' ||
   slug === 'bluff' ||
   slug === 'mangoose' ||
-  slug === 'rummy';
+  slug === 'rummy' ||
+  slug === 'teen-patti';
 export const hasSeatReplacement = (slug: string) =>
-  slug === 'bluff' || slug === 'mangoose' || slug === 'rummy';
+  slug === 'bluff' ||
+  slug === 'mangoose' ||
+  slug === 'rummy' ||
+  slug === 'teen-patti';
 export const catalogue: Game[] = [
   {
     identifier: 'GAME_001',
@@ -159,6 +163,18 @@ export const catalogue: Game[] = [
         ],
       },
     ],
+  },
+  {
+    slug: 'teen-patti',
+    name: 'Teen Patti',
+    description:
+      'Play Classic Teen Patti and eleven variations with friends, bots, and free match-only playpoints.',
+    category: 'cards',
+    art: 'rummy',
+    min: 3,
+    max: 10,
+    availability: 'available',
+    rules: 'Compare hands, build the round pot, and score across a match.',
   },
   {
     slug: 'judgement',

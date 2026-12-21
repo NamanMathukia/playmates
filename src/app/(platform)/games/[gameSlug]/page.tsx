@@ -5,6 +5,7 @@ import { requireUser } from '@/server/auth';
 import { getGame } from '@/server/games';
 import { availabilityName, categoryName } from '@/games/catalogue';
 import { MangooseRules } from '@/games/mangoose/help';
+import { TeenPattiRules } from '@/games/teen-patti/options';
 import { RummyRules } from '@/games/rummy/help';
 import { GameArt } from '@/components/games/art';
 export default async function Details({
@@ -90,6 +91,8 @@ export default async function Details({
             <MangooseRules />
           ) : game.slug === 'rummy' ? (
             <RummyRules />
+          ) : game.slug === 'teen-patti' ? (
+            <TeenPattiRules />
           ) : (
             <p className="lede">{game.rules}</p>
           )}

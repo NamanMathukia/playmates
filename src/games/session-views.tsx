@@ -1,6 +1,7 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { TeenPattiTable } from './teen-patti/table';
 import { RummyTable } from './rummy/table';
 import { MangooseTable } from './mangoose/table';
 import { BluffTable } from './bluff/table';
@@ -17,6 +18,8 @@ export type ViewProps = {
   busy: boolean;
   viewer: string;
   sessionId?: string;
+  host?: boolean;
+  onLobby?: () => void;
   onLeave?: () => void;
   reaction?: { player: string; emoji: string };
   react: (emoji: (typeof reactionEmoji)[number]) => void;
@@ -86,4 +89,5 @@ export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
     bluff: BluffTable,
     mangoose: MangooseTable,
     rummy: RummyTable,
+    'teen-patti': TeenPattiTable,
   };

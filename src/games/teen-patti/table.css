@@ -1,0 +1,67 @@
+.teen-table {
+  min-width: 0;
+}
+.teen-table .panch-felt {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.teen-table progress {
+  width: min(100%, 340px);
+  accent-color: var(--lime);
+}
+.teen-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.teen-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+}
+.teen-seats > div {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.teen-seats > div[data-active='true'] {
+  outline: 2px solid var(--lime);
+}
+.teen-cards .panch-card[data-joker='true'] {
+  box-shadow: 0 0 0 2px #ffd97e;
+}
+.teen-cards .panch-card[data-unused='true'] {
+  opacity: 0.66;
+}
+.teen-cards small {
+  display: block;
+  font-size: 0.7rem;
+}
+.teen-modes,
+.teen-score-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.teen-mode,
+.teen-rules details,
+.teen-score-list > div {
+  padding: 12px;
+  border: 1px solid #5b4a68;
+  border-radius: 12px;
+}
+.teen-mode label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.teen-mode input[type='checkbox'],
+.teen-mode input[type='radio'] {
+  width: auto;
+}
+.teen-table .actions {
+  align-items: end;
+}
+.teen-table input[type='number'] {
+  display: block;
+  width: 9rem;
+  max-width: 100%;
+}

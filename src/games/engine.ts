@@ -5,11 +5,12 @@ import { sattiAtthi } from './satti-atthi/definition';
 import { mendikot } from './mendikot/definition';
 import { bluff } from './bluff/definition';
 import { mangoose } from './mangoose/definition';
+import { teenPatti } from './teen-patti/definition';
 import { rummy } from './rummy/definition';
 import { counter } from './multiplayer-test';
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
-type Context = { players: string[]; actor: string };
+type Context = { players: string[]; actor: string; host?: string };
 type Definition<C, S extends Json, A extends { type: string }> = {
   config: z.ZodType<C>;
   state: z.ZodType<S>;
@@ -64,5 +65,6 @@ export const gameEngines: Readonly<
   mendikot: defineGame(mendikot),
   bluff: defineGame(bluff),
   rummy: defineGame(rummy),
+  'teen-patti': defineGame(teenPatti),
   mangoose: defineGame(mangoose),
 };

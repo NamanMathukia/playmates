@@ -163,6 +163,20 @@ export async function roomCommand(actor: string, code: string, input: Command) {
         });
       }
     }
+    if (room.gameSlug === 'teen-patti' && session) {
+      const { deadline, departurePending } = session.publicState as {
+        deadline?: number | null;
+        departurePending?: boolean;
+      };
+      if (departurePending || (deadline != null && Date.now() >= deadline))
+        return roomCommand(actor, code, {
+          op: 'action',
+          sessionId: session.id,
+          expectedVersion: session.version,
+          actionId: crypto.randomUUID(),
+          action: { type: 'tick' },
+        });
+    }
     if (room.gameSlug === 'rummy' && session) {
       const view = session.publicState as {
         deadline?: number | null;
@@ -231,7 +245,11 @@ export async function roomCommand(actor: string, code: string, input: Command) {
       return failure('ACCESS_DENIED');
     const engine = gameEngines[room.gameSlug];
     if (!engine) return failure('GAME_UNAVAILABLE');
-    const context = { actor, players: room.players.map((player) => player.id) };
+    const context = {
+      actor,
+      host: room.hostId ?? undefined,
+      players: room.players.map((player) => player.id),
+    };
     let projection = null;
     let action: { type: string } | null = null;
     if (

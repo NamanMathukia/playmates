@@ -1055,3 +1055,67 @@ assert.equal(
 console.log(
   'Rummy smoke passed: private snapshots, bot draw race, authorized mid-turn replacement, and idempotent personal statistics.',
 );
+
+const tpCode = '7K3X9ABT';
+const tp = (sql) => JSON.parse(query(sql));
+const tpSnap = (id) => tp(`select room_snapshot('${id}','${tpCode}',false)`);
+assert.equal(
+  tp(
+    `select room_create('${rummyHost}','teen-patti','${tpCode}','Teen Patti smoke',3,'{"rounds":5,"points":10000,"strategy":0,"mode":0,"pool":4095}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+for (let i = 0; i < 2; i++) {
+  assert.equal(
+    tp(
+      `select room_manage_bot('${rummyHost}','${tpCode}','add_bot','easy',null)`,
+    ).code,
+    'OK',
+  );
+}
+const tpLobby = tpSnap(rummyHost);
+const tpBot = tpLobby.players[1];
+const tpControllers = tpLobby.players.map((p) => p.id);
+const tpPublic = {
+  phase: 'play',
+  active: tpBot.id,
+  controllers: tpControllers,
+  ownership: [],
+  round: 1,
+  cfg: { rounds: 5 },
+};
+const tpServer = { ...tpPublic, hidden: 'secret' };
+const tpJson = (value) => "'" + JSON.stringify(value) + "'::jsonb";
+assert.equal(
+  tp(`select game_commit('${rummyHost}','${tpCode}','start',${tpLobby.revision},null,0,null,null,null,
+  ${tpJson(tpServer)},${tpJson(tpPublic)},'{}',null,false)`).code,
+  'OK',
+);
+const tpStart = tpSnap(rummyHost);
+assert.equal(
+  tp(
+    `select room_bluff_authorize('${rummyHost}','${tpCode}','${tpBot.id}','PanchPlayer')`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  tp(`select room_admit('${registered.id}','${tpCode}',false,true)`).code,
+  'WAITING_FOR_ROUND',
+);
+assert.equal(tpSnap(registered.id).code, 'ACCESS_DENIED');
+const tpNext = { ...tpPublic, phase: 'announcement', active: null, round: 2 };
+assert.equal(
+  tp(`select game_commit('${rummyHost}','${tpCode}','action',${tpStart.revision},'${tpStart.session.id}',0,
+  gen_random_uuid(),'tick','{"type":"tick"}',${tpJson({ ...tpNext, hidden: null })},${tpJson(tpNext)},'{}',null,false)`)
+    .code,
+  'OK',
+);
+const tpJoined = tpSnap(registered.id);
+assert.equal(tpJoined.players.length, 3);
+assert.equal(tpJoined.session.publicState.controllers[1], registered.id);
+assert.equal(tpJoined.session.publicState.ownership[0].round, 2);
+assert.equal(tpJoined.session.version, 2);
+assert.ok(!JSON.stringify(tpJoined).includes('secret'));
+console.log(
+  'Teen Patti room, bots, waiting seat, and atomic boundary replacement passed.',
+);

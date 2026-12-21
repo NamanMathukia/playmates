@@ -205,10 +205,16 @@ export function useRoom(initial: Snapshot) {
     session?.updatedAt
       ? Date.parse(session.updatedAt) + botSettings.delayMs
       : undefined;
-  const rummyDeadline =
-    room.gameSlug === 'rummy' && session
-      ? ((session.publicState as { deadline?: number | null }).deadline ?? null)
+  const timedView =
+    (room.gameSlug === 'rummy' || room.gameSlug === 'teen-patti') && session
+      ? (session.publicState as {
+          deadline?: number | null;
+          departurePending?: boolean;
+        })
       : null;
+  const roundDeadline = timedView?.departurePending
+    ? 0
+    : (timedView?.deadline ?? null);
   const scheduledDue =
     mangooseIntro ??
     revealUntil ??
@@ -220,11 +226,11 @@ export function useRoom(initial: Snapshot) {
             ? 0
             : Date.parse(seat.lastSeen) + botSettings.takeoverMs,
         )
-      : rummyDeadline);
+      : roundDeadline);
   const due =
-    rummyDeadline === null
+    roundDeadline === null
       ? scheduledDue
-      : Math.min(rummyDeadline, scheduledDue ?? rummyDeadline);
+      : Math.min(roundDeadline, scheduledDue ?? roundDeadline);
   const scheduledSeat = seat?.id;
   const sessionId = session?.id;
   const sessionVersion = session?.version;

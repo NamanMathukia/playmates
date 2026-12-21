@@ -15,6 +15,8 @@ import { bluff } from '@/games/bluff/definition';
 import { decideBluff } from '@/games/bluff/bot';
 import { mangoose } from '@/games/mangoose/definition';
 import { decideMangoose, observeMangoose } from '@/games/mangoose/bot';
+import { teenPatti } from '@/games/teen-patti/definition';
+import { decideTeenPatti } from '@/games/teen-patti/bot';
 import { rummy } from '@/games/rummy/definition';
 import { decideRummy } from '@/games/rummy/strategy';
 import { gameEngines } from '@/games/engine';
@@ -103,6 +105,14 @@ export async function runBotTurn(room: Snapshot) {
     if (!transition) return { code: 'OK' };
   } else if (!seat) {
     return { code: 'OK' };
+  } else if (room.gameSlug === 'teen-patti') {
+    const state = teenPatti.state.parse(data.state);
+    const action = decideTeenPatti(
+      teenPatti.publicState(state),
+      teenPatti.privateState(state, seat.id),
+      seat.botDifficulty ?? 'medium',
+    );
+    transition = action && engine.transition(state, action, context);
   } else if (room.gameSlug === 'rummy') {
     const state = rummy.state.parse(data.state);
     const action = decideRummy(

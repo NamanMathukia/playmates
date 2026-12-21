@@ -8,6 +8,7 @@ const status: Record<string, number> = {
   JOINED: 200,
   ALREADY_MEMBER: 200,
   SEAT_AVAILABLE: 200,
+  WAITING_FOR_ROUND: 200,
   ROOM_FULL: 409,
   NOT_READY: 409,
   CONFLICT: 409,

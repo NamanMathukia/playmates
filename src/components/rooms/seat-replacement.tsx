@@ -20,7 +20,8 @@ export function SeatReplacement({
     (player) =>
       player.id !== room.hostId &&
       (player.botDifficulty ||
-        now - Date.parse(player.lastSeen) >= botSettings.takeoverMs),
+        (room.gameSlug !== 'teen-patti' &&
+          now - Date.parse(player.lastSeen) >= botSettings.takeoverMs)),
   );
   const selected = eligible.some((p) => p.id === seat);
   if (!eligible.length) return null;
@@ -66,8 +67,9 @@ export function SeatReplacement({
           />
         </label>
         <p>
-          Authorize this username, then share the room link. Joining transfers
-          the seat and its cards.
+          {room.gameSlug === 'teen-patti'
+            ? 'Share the room link after authorizing. When the next round starts, the player inherits the bot seat’s match score and statistics.'
+            : 'Authorize this username, then share the room link. Joining transfers the seat and its cards.'}
         </p>
         <button className="button outline" disabled={busy || !selected}>
           Authorize
