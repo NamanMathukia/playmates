@@ -1,6 +1,7 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
+import { PokerTable } from './poker/table';
 import { TeenPattiTable } from './teen-patti/table';
 import { RummyTable } from './rummy/table';
 import { MangooseTable } from './mangoose/table';
@@ -19,6 +20,7 @@ export type ViewProps = {
   viewer: string;
   sessionId?: string;
   host?: boolean;
+  roomCode?: string;
   onLobby?: () => void;
   onLeave?: () => void;
   reaction?: { player: string; emoji: string };
@@ -90,4 +92,5 @@ export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
     mangoose: MangooseTable,
     rummy: RummyTable,
     'teen-patti': TeenPattiTable,
+    poker: PokerTable,
   };

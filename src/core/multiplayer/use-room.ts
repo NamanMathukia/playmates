@@ -177,7 +177,8 @@ export function useRoom(initial: Snapshot) {
       document.removeEventListener('visibilitychange', visible);
     };
   }, [roomId, code]);
-  const session = hasCardBots(room.gameSlug) ? room.session : null;
+  const session =
+    hasCardBots(room.gameSlug) && !room.spectator ? room.session : null;
   const seat = session ? roomBotTurn(room, now) : undefined;
   const revealUntil =
     room.gameSlug === 'bluff' && session
@@ -206,7 +207,10 @@ export function useRoom(initial: Snapshot) {
       ? Date.parse(session.updatedAt) + botSettings.delayMs
       : undefined;
   const timedView =
-    (room.gameSlug === 'rummy' || room.gameSlug === 'teen-patti') && session
+    (room.gameSlug === 'rummy' ||
+      room.gameSlug === 'teen-patti' ||
+      room.gameSlug === 'poker') &&
+    session
       ? (session.publicState as {
           deadline?: number | null;
           departurePending?: boolean;
@@ -215,7 +219,31 @@ export function useRoom(initial: Snapshot) {
   const roundDeadline = timedView?.departurePending
     ? 0
     : (timedView?.deadline ?? null);
+  const pokerWaiting =
+    room.gameSlug === 'poker' &&
+    session?.publicState &&
+    (() => {
+      const view = session.publicState as {
+        phase: string;
+        seats: ({ id: string; balance: number; sitting: boolean } | null)[];
+      };
+      return (
+        view.phase === 'waiting' &&
+        room.players.filter((p) => {
+          const seat = view.seats[p.seat - 1];
+          return (
+            !seat ||
+            (seat.id !== p.id && !p.inheritsStack) ||
+            ((!seat.sitting || seat.id !== p.id) &&
+              (seat.balance > 0 ||
+                (room.configuration.refill !== false &&
+                  Boolean(p.botDifficulty))))
+          );
+        }).length >= 2
+      );
+    })();
   const scheduledDue =
+    (pokerWaiting ? 0 : undefined) ??
     mangooseIntro ??
     revealUntil ??
     mangooseObserve ??

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Bot,
@@ -177,6 +178,7 @@ export function LiveRoom({
                   viewer={room.me}
                   sessionId={playing.id}
                   host={host}
+                  roomCode={room.roomCode}
                   onLobby={() =>
                     void command({ op: 'end', sessionId: playing.id })
                   }
@@ -386,8 +388,16 @@ export function LiveRoom({
                   );
                 })}
               </ul>
+              {game.slug === 'poker' && (
+                <p>
+                  Starting playpoints {String(room.configuration.points)} ·{' '}
+                  {String(room.configuration.small)}/
+                  {String(room.configuration.big)} blinds
+                </p>
+              )}
               {host &&
                 hasCardBots(game.slug) &&
+                room.configuration.bots !== false &&
                 room.players.length < room.capacity && (
                   <AddBot
                     busy={Boolean(busy)}
@@ -434,15 +444,32 @@ export function LiveRoom({
         <aside className="form-panel room-side">
           <GameArt art={game.art} />
           <h2>Invite your mates.</h2>
-          {host && playing && hasSeatReplacement(game.slug) && (
-            <SeatReplacement
-              room={room}
-              now={now}
-              busy={Boolean(busy)}
-              submit={(input) => void command(input)}
-            />
-          )}
+          {host &&
+            playing &&
+            (hasSeatReplacement(game.slug) || game.slug === 'poker') && (
+              <SeatReplacement
+                room={room}
+                now={now}
+                busy={Boolean(busy)}
+                submit={(input) => void command(input)}
+              />
+            )}
           <p>Share the room code or send the invite link.</p>
+          {game.slug === 'poker' && room.configuration.spectators !== false && (
+            <Link className="text-link" href={base + '?watch=1'}>
+              Open spectator link
+            </Link>
+          )}
+          {host &&
+            playing &&
+            game.slug === 'poker' &&
+            room.configuration.bots !== false &&
+            room.players.length < room.capacity && (
+              <AddBot
+                busy={Boolean(busy)}
+                submit={(input) => void command(input)}
+              />
+            )}
           <div className="room-code">
             <span>ROOM CODE</span>
             <strong>{room.roomCode}</strong>

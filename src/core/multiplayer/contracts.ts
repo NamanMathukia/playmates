@@ -123,6 +123,7 @@ export type Snapshot = {
   minimum: number;
   revision: number;
   me: string;
+  spectator?: boolean;
   expiresAt: string;
   configuration: Record<string, unknown>;
   reaction?: { player: string; emoji: string; until: number } | null;
@@ -135,6 +136,7 @@ export type Snapshot = {
     ready: boolean;
     lastSeen: string;
     botDifficulty?: Difficulty | null;
+    inheritsStack?: boolean;
   }[];
   session: {
     id: string;

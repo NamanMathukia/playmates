@@ -40,13 +40,20 @@ export const getRoom = (actor: string, code: string) =>
     p_code: code,
     p_dev: devEnabled(),
   });
-export const enterRoom = (actor: string, code: string, admit = true) =>
-  rpc('room_admit', {
-    p_actor: actor,
-    p_code: code,
-    p_dev: devEnabled(),
-    p_admit: admit,
-  });
+export const enterRoom = (
+  actor: string,
+  code: string,
+  admit = true,
+  watch = false,
+) =>
+  watch
+    ? rpc('room_watch_poker', { p_actor: actor, p_code: code })
+    : rpc('room_admit', {
+        p_actor: actor,
+        p_code: code,
+        p_dev: devEnabled(),
+        p_admit: admit,
+      });
 export const isSnapshot = (room: RoomResponse): room is Snapshot =>
   'players' in room;
 
@@ -163,6 +170,25 @@ export async function roomCommand(actor: string, code: string, input: Command) {
         });
       }
     }
+    if (room.gameSlug === 'poker' && session) {
+      const view = session.publicState as {
+        phase?: string;
+        deadline?: number | null;
+      };
+      if (room.spectator) return failure('ACCESS_DENIED');
+      if (
+        view.phase === 'waiting' ||
+        (view.deadline != null && Date.now() >= view.deadline)
+      ) {
+        return roomCommand(actor, code, {
+          op: 'action',
+          sessionId: session.id,
+          expectedVersion: session.version,
+          actionId: crypto.randomUUID(),
+          action: { type: 'tick' },
+        });
+      }
+    }
     if (room.gameSlug === 'teen-patti' && session) {
       const { deadline, departurePending } = session.publicState as {
         deadline?: number | null;
@@ -241,6 +267,7 @@ export async function roomCommand(actor: string, code: string, input: Command) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const room = await getRoom(actor, code);
     if (!isSnapshot(room)) return room;
+    if (room.spectator) return failure('ACCESS_DENIED');
     if (input.op !== 'action' && room.hostId !== actor)
       return failure('ACCESS_DENIED');
     const engine = gameEngines[room.gameSlug];
@@ -248,6 +275,8 @@ export async function roomCommand(actor: string, code: string, input: Command) {
     const context = {
       actor,
       host: room.hostId ?? undefined,
+      seats: room.players,
+      capacity: room.capacity,
       players: room.players.map((player) => player.id),
     };
     let projection = null;
@@ -256,9 +285,11 @@ export async function roomCommand(actor: string, code: string, input: Command) {
       input.op === 'end' &&
       hasCardBots(room.gameSlug) &&
       room.session &&
-      !['complete', 'abandoned'].includes(
-        (room.session.publicState as { phase?: string })?.phase ?? '',
-      )
+      !(
+        room.gameSlug === 'poker'
+          ? ['result', 'waiting']
+          : ['complete', 'abandoned']
+      ).includes((room.session.publicState as { phase?: string })?.phase ?? '')
     )
       return failure('INVALID_ACTION');
     if (input.op === 'start' && room.status === 'lobby') {

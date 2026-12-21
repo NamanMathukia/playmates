@@ -1,4 +1,6 @@
 'use client';
+import { PokerOptions } from '@/games/poker/help';
+import { config as pokerConfig } from '@/games/poker/rules';
 import { TeenPattiOptions } from '@/games/teen-patti/options';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -84,7 +86,7 @@ export function HostForm({ game }: { game: Game }) {
   const [busy, setBusy] = useState(false);
   const attempt = useRef<{ body: string; id: string } | null>(null);
   const [capacity, setCapacity] = useState(
-    Math.min(game.max, Math.max(game.min, 4)),
+    Math.min(game.max, Math.max(game.min, game.slug === 'poker' ? 6 : 4)),
   );
   const pending = useRef(false);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -99,22 +101,39 @@ export function HostForm({ game }: { game: Game }) {
       name: form.get('name'),
       capacity: game.min === game.max ? game.max : Number(form.get('capacity')),
       configuration:
-        game.slug === 'mendikot'
-          ? { mode: form.get('mode') }
-          : game.slug === 'teen-patti'
-            ? Object.fromEntries(
-                ['rounds', 'points', 'strategy', 'mode', 'pool'].map((key) => [
-                  key,
-                  Number(form.get(key)),
-                ]),
-              )
-            : Object.fromEntries(
-                (game.options ?? []).map((option) => [
-                  option.key,
-                  Number(form.get(option.key)),
-                ]),
-              ),
+        game.slug === 'poker'
+          ? {
+              points: Number(form.get('points')),
+              small: Number(form.get('small')),
+              big: Number(form.get('big')),
+              bots: form.has('bots'),
+              spectators: form.has('spectators'),
+              refill: form.has('refill'),
+            }
+          : game.slug === 'mendikot'
+            ? { mode: form.get('mode') }
+            : game.slug === 'teen-patti'
+              ? Object.fromEntries(
+                  ['rounds', 'points', 'strategy', 'mode', 'pool'].map(
+                    (key) => [key, Number(form.get(key))],
+                  ),
+                )
+              : Object.fromEntries(
+                  (game.options ?? []).map((option) => [
+                    option.key,
+                    Number(form.get(option.key)),
+                  ]),
+                ),
     };
+    if (
+      game.slug === 'poker' &&
+      !pokerConfig.safeParse(payload.configuration).success
+    ) {
+      setError('Choose valid starting playpoints and blinds.');
+      setBusy(false);
+      pending.current = false;
+      return;
+    }
     const body = JSON.stringify(payload);
     if (attempt.current?.body !== body)
       attempt.current = { body, id: crypto.randomUUID() };
@@ -181,6 +200,7 @@ export function HostForm({ game }: { game: Game }) {
           </select>
         </>
       )}
+      {game.slug === 'poker' && <PokerOptions />}
       {game.slug === 'teen-patti' && <TeenPattiOptions capacity={capacity} />}
       {game.options?.map((option) => (
         <label key={option.key}>
@@ -226,7 +246,13 @@ export function HostForm({ game }: { game: Game }) {
     </form>
   );
 }
-export function AutoJoin({ roomCode }: { roomCode: string }) {
+export function AutoJoin({
+  roomCode,
+  watch = false,
+}: {
+  roomCode: string;
+  watch?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -237,11 +263,14 @@ export function AutoJoin({ roomCode }: { roomCode: string }) {
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const key = roomCode + ':' + attempt;
+    const key = roomCode + ':' + attempt + ':' + watch;
     if (request.current?.key !== key)
       request.current = {
         key,
-        response: requestJson('/api/rooms/' + roomCode + '/join', {}),
+        response: requestJson(
+          '/api/rooms/' + roomCode + '/join' + (watch ? '?watch=1' : ''),
+          {},
+        ),
       };
     void request.current.response
       .then((result) => {
@@ -266,10 +295,10 @@ export function AutoJoin({ roomCode }: { roomCode: string }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [roomCode, attempt, router]);
+  }, [roomCode, attempt, router, watch]);
   if (error === 'WAITING_FOR_ROUND')
     return (
-      <Loading text="Waiting for the next round. You will inherit this seat’s match score and statistics." />
+      <Loading text="Waiting for the next round or hand. The table will open when your seat is available." />
     );
   if (!error) return <Loading text="Checking your seat…" />;
   return (

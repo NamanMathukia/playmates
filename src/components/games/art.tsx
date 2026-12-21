@@ -4,6 +4,7 @@ const palettes = {
   mangoose: ['#482938', '#ffb480', '#fff2d7', '#522137', '♣'],
   bluff: ['#321c53', '#ad81fa', '#f3d3ff', '#180e32', '♠'],
   mendikot: ['#153c3a', '#8ce6ba', '#dcf9a4', '#133e39', '♦'],
+  poker: ['#154039', '#91e3ad', '#fff0bb', '#163c38', '♠'],
   rummy: ['#612a49', '#ffa283', '#ffe5ae', '#772c49', '♥'],
   judgement: ['#322950', '#a4a3fd', '#ece0ff', '#39276e', '♣'],
   panch: ['#1c4136', '#a4e0a2', '#fff0cc', '#642d54', '♥'],

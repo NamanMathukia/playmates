@@ -10,6 +10,9 @@ export function roomBotTurn(room: Snapshot, now: number) {
   ) {
     return botTurn({ ...state, phase: 'play' }, room.players, now);
   }
+  if (room.gameSlug === 'poker') {
+    return room.players.find((p) => p.id === state.active && p.botDifficulty);
+  }
   if (room.gameSlug === 'teen-patti') {
     if (!['play', 'sideshow'].includes(state.phase)) return;
     return room.players.find(

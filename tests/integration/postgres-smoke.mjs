@@ -1119,3 +1119,99 @@ assert.ok(!JSON.stringify(tpJoined).includes('secret'));
 console.log(
   'Teen Patti room, bots, waiting seat, and atomic boundary replacement passed.',
 );
+
+const pokerCode = '5P9K7X2C';
+const pk = (statement) => JSON.parse(query(statement));
+const pkSnap = (id) => pk(`select room_snapshot('${id}','${pokerCode}',false)`);
+const pkJson = (obj) => "'" + JSON.stringify(obj) + "'::jsonb";
+assert.equal(
+  pk(`select room_create('${rummyHost}','poker','${pokerCode}','Poker smoke',2,
+  '{"points":1000,"small":5,"big":10,"bots":true,"spectators":true,"refill":true}',gen_random_uuid(),false)`)
+    .code,
+  'CREATED',
+);
+assert.equal(
+  pk(
+    `select room_manage_bot('${rummyHost}','${pokerCode}','add_bot','medium',null)`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  pk(`select room_watch_poker('${registered.id}','${pokerCode}')`).code,
+  'JOINED',
+);
+const pkLobby = pkSnap(rummyHost);
+const pkBot = pkLobby.players[1];
+const pkPub = {
+  phase: 'preflop',
+  active: pkBot.id,
+  number: 1,
+  board: [],
+  history: [],
+};
+assert.equal(
+  pk(`select game_commit('${rummyHost}','${pokerCode}','start',${pkLobby.revision},null,0,null,null,null,
+  ${pkJson({ ...pkPub, deck: ['hidden deck'] })},${pkJson(pkPub)},${pkJson({ [rummyHost]: { hole: ['private host cards'] } })},null,false)`)
+    .code,
+  'OK',
+);
+const pkStart = pkSnap(rummyHost);
+const pkWatch = pkSnap(registered.id);
+assert.equal(pkWatch.spectator, true);
+assert.equal(pkWatch.players.length, 2);
+assert.equal(pkWatch.session.privateState, null);
+assert.ok(!JSON.stringify(pkWatch).includes('private host cards'));
+assert.equal(
+  pk(`select game_commit('${registered.id}','${pokerCode}','action',${pkStart.revision},
+  '${pkStart.session.id}',0,gen_random_uuid(),'fold','{}','{}','{}','{}',null,false)`)
+    .code,
+  'ACCESS_DENIED',
+);
+assert.equal(
+  pk(
+    `select room_bluff_authorize('${rummyHost}','${pokerCode}','${pkBot.id}','PanchPlayer')`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  pk(`select room_admit('${registered.id}','${pokerCode}',false,true)`).code,
+  'WAITING_FOR_ROUND',
+);
+const pkResult = {
+  number: 1,
+  showdown: false,
+  players: [
+    {
+      id: rummyHost,
+      won: 10,
+      net: 5,
+      contributed: 5,
+      folded: false,
+      vpip: false,
+      pfr: false,
+      strength: null,
+      category: null,
+    },
+  ],
+};
+const pkEnd = { ...pkPub, phase: 'result', active: null, history: [pkResult] };
+const settlePoker = `select game_commit('${rummyHost}','${pokerCode}','action',${pkStart.revision},
+  '${pkStart.session.id}',0,'11111111-1111-4111-8111-111111111111','fold','{"type":"fold"}',${pkJson(pkEnd)},${pkJson(pkEnd)},'{}',null,false)`;
+assert.equal(pk(settlePoker).code, 'OK');
+assert.equal(pk(settlePoker).code, 'OK');
+const pkJoined = pkSnap(registered.id);
+assert.equal(pkJoined.spectator, false);
+assert.equal(pkJoined.players[1].id, registered.id);
+assert.equal(pkJoined.players[1].inheritsStack, true);
+assert.equal(pkJoined.session.privateState, null);
+assert.equal(pk(`select poker_profile_summary('${rummyHost}')`).won, 1);
+assert.equal(pk(`select poker_profile_summary('${rummyHost}')`).net, 5);
+assert.equal(pk(`select poker_profile_summary('${registered.id}')`).played, 0);
+assert.equal(
+  pk(`select poker_room_history('${registered.id}','${pokerCode}',null)`)
+    .length,
+  1,
+);
+console.log(
+  'Poker smoke passed: authenticated spectators, private cards, replay-safe stats, and safe boundary replacement.',
+);

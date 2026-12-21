@@ -1,0 +1,110 @@
+.poker-table {
+  min-width: 0;
+}
+.poker-table header {
+  align-items: start;
+}
+.poker-clock {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.poker-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  gap: 8px;
+}
+.poker-seats > div {
+  display: grid;
+  place-items: center;
+  background: #242032;
+  border: 1px solid #594c70;
+  border-radius: 14px;
+  padding: 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.poker-seats > div[data-active='true'] {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 1px var(--lime);
+}
+.poker-felt {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  border: 1px solid #689481;
+  border-radius: 30px;
+  background: #143b35;
+  padding: clamp(10px, 3vw, 25px);
+}
+.poker-felt p {
+  margin: 0;
+}
+.poker-cards {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 8px;
+}
+.poker-card {
+  width: clamp(36px, 7.5vw, 59px);
+  min-height: 52px;
+}
+.poker-card[data-used='true'] {
+  outline: 2px solid #dcf9a4;
+  outline-offset: 1px;
+}
+.poker-actions {
+  display: grid;
+  gap: 10px;
+}
+.poker-raise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.poker-raise input {
+  width: 8rem;
+  max-width: 100%;
+}
+.poker-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px;
+}
+.poker-options input[type='checkbox'] {
+  width: auto;
+}
+.poker-reference li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+}
+.poker-reference {
+  padding-inline: 0;
+}
+.poker-help p {
+  margin-block: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .poker-card,
+  .poker-pot,
+  .poker-table [aria-label='Hand result'] {
+    animation: poker-appear 180ms ease-out both;
+  }
+  @keyframes poker-appear {
+    from {
+      opacity: 0.65;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

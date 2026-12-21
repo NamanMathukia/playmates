@@ -1,6 +1,7 @@
 import { requireUser, profile } from '@/server/auth';
 import { database } from '@/lib/supabase/server';
 import { Avatar } from '@/components/ui/controls';
+import { PokerStatistics } from '@/games/poker/statistics';
 import { PlayerSettings } from '@/components/identity/player-settings';
 export const metadata = { title: 'Profile' };
 const date = (value: string) =>
@@ -14,11 +15,12 @@ export default async function Profile({
   searchParams: Promise<{ error?: string }>;
 }) {
   const user = await requireUser('/profile');
-  const [info, summary, { error }, rummy] = await Promise.all([
+  const [info, summary, { error }, rummy, poker] = await Promise.all([
     profile(user.id),
     database().rpc('player_match_summary', { p_actor: user.id }),
     searchParams,
     database().rpc('rummy_profile_summary', { p_actor: user.id }),
+    database().rpc('poker_profile_summary', { p_actor: user.id }),
   ]);
   if (summary.error) throw new Error('Player statistics unavailable');
   const stats = summary.data as {
@@ -98,6 +100,7 @@ export default async function Profile({
             Sign-out failed. Please try again.
           </p>
         )}
+        {poker.data?.played > 0 && <PokerStatistics stats={poker.data} />}
         <PlayerSettings initialAvatar={info.avatar_style} />
       </div>
     </div>

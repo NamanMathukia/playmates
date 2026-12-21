@@ -20,7 +20,8 @@ export type Game = {
     | 'lab'
     | 'panch'
     | 'satti'
-    | 'mangoose';
+    | 'mangoose'
+    | 'poker';
   min: number;
   max: number;
   availability: 'coming-soon' | 'development' | 'available';
@@ -44,7 +45,8 @@ export const hasCardBots = (slug: string) =>
   slug === 'bluff' ||
   slug === 'mangoose' ||
   slug === 'rummy' ||
-  slug === 'teen-patti';
+  slug === 'teen-patti' ||
+  slug === 'poker';
 export const hasSeatReplacement = (slug: string) =>
   slug === 'bluff' ||
   slug === 'mangoose' ||
@@ -175,6 +177,19 @@ export const catalogue: Game[] = [
     max: 10,
     availability: 'available',
     rules: 'Compare hands, build the round pot, and score across a match.',
+  },
+  {
+    slug: 'poker',
+    name: 'Poker',
+    description:
+      'No-Limit Texas Hold’em with friends, bots and free virtual playpoints.',
+    category: 'cards',
+    art: 'poker',
+    min: 2,
+    max: 10,
+    availability: 'available',
+    rules:
+      'Use any five cards from your two private cards and the five shared cards.',
   },
   {
     slug: 'judgement',

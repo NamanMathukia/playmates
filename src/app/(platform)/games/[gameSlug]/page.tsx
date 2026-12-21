@@ -5,6 +5,7 @@ import { requireUser } from '@/server/auth';
 import { getGame } from '@/server/games';
 import { availabilityName, categoryName } from '@/games/catalogue';
 import { MangooseRules } from '@/games/mangoose/help';
+import { PokerRules, PokerTutorial } from '@/games/poker/help';
 import { TeenPattiRules } from '@/games/teen-patti/options';
 import { RummyRules } from '@/games/rummy/help';
 import { GameArt } from '@/components/games/art';
@@ -91,6 +92,11 @@ export default async function Details({
             <MangooseRules />
           ) : game.slug === 'rummy' ? (
             <RummyRules />
+          ) : game.slug === 'poker' ? (
+            <>
+              <PokerRules />
+              <PokerTutorial />
+            </>
           ) : game.slug === 'teen-patti' ? (
             <TeenPattiRules />
           ) : (
