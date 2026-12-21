@@ -4,6 +4,7 @@ import { randomIndex, shuffled } from '@/core/bots/random';
 import {
   card,
   config,
+  openingCall,
   evaluate,
   ledger,
   splitPots,
@@ -43,8 +44,6 @@ const reveal = z.object({
 const handResult = ledger.extend({
   number: z.number(),
   dealer: z.number(),
-  small: z.number(),
-  big: z.number(),
   board: z.array(card),
   showdown: z.boolean(),
   events: z.array(event),
@@ -67,13 +66,11 @@ const handResult = ledger.extend({
   ),
 });
 const state = z.object({
-  cfg: config,
+  cfg: z.object({ points: z.number().int().positive() }),
   seats: z.array(seat.nullable()),
   phase,
   number: z.number(),
   dealer: z.number(),
-  small: z.number(),
-  big: z.number(),
   activeSeat: z.number().nullable(),
   required: z.number(),
   increment: z.number(),
@@ -103,7 +100,6 @@ const action = z.discriminatedUnion('type', [
     to: z.number().int().positive(),
   }),
   z.object({ type: z.literal('tick') }),
-  z.object({ type: z.literal('refill') }),
   z.object({ type: z.literal('sit'), out: z.boolean() }),
   z.object({ type: z.literal('reveal') }),
 ]);
@@ -145,7 +141,7 @@ const toCall = (s: State, i: number) => {
   return Math.max(0, required - s.seats[i]!.stage);
 };
 const toRaise = (s: State) =>
-  s.required < s.cfg.big ? s.cfg.big : s.required + s.increment;
+  s.required < openingCall ? openingCall : s.required + s.increment;
 const pot = (s: State) =>
   betting(s) ? s.seats.reduce((sum, p) => sum + (p?.total ?? 0), 0) : 0;
 function clockwise(s: State, from: number) {
@@ -220,7 +216,7 @@ function sync(s: State, context: Context) {
         stage: 0,
         total: 0,
         acted: null,
-        threshold: s.cfg.big,
+        threshold: openingCall,
         vpip: false,
         pfr: false,
         hole: [],
@@ -238,8 +234,6 @@ const publicView = (s: State) => ({
   phase: s.phase,
   number: s.number,
   dealer: s.dealer,
-  small: s.small,
-  big: s.big,
   activeSeat: s.activeSeat,
   active: s.activeSeat === null ? null : (s.seats[s.activeSeat]?.id ?? null),
   seats: s.seats.map((p) =>
@@ -287,13 +281,16 @@ const privateView = (s: State, id: string) => {
       p?.hole.length === 2 && s.board.length >= 3
         ? evaluate([...p.hole, ...s.board]).category
         : null,
-    refill: !betting(s) && s.cfg.refill && p?.balance === 0,
     sit: !betting(s) && Boolean(p),
     sitting: p?.sitting ?? false,
     reveal:
       s.phase === 'result' &&
       Boolean(p) &&
-      Boolean(s.history.at(-1)?.pots.some((pot) => pot.winners.includes(i))) &&
+      Boolean(
+        s.history
+          .at(-1)
+          ?.players.some((player) => player.seat === i && !player.folded),
+      ) &&
       !s.history.at(-1)?.showdown &&
       !s.history.at(-1)?.reveals.length,
   };
@@ -360,8 +357,6 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
         ...paid,
         number: s.number,
         dealer: s.dealer,
-        small: s.small,
-        big: s.big,
         board: s.board,
         showdown,
         events: s.events.slice(),
@@ -382,12 +377,12 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
     s.burns.push(s.deck.shift()!);
     s.board.push(...s.deck.splice(0, s.phase === 'flop' ? 3 : 1));
     s.required = 0;
-    s.increment = s.cfg.big;
+    s.increment = openingCall;
     for (const p of s.seats)
       if (p) {
         p.stage = 0;
         p.acted = null;
-        p.threshold = s.cfg.big;
+        p.threshold = openingCall;
       }
   }
   function advance(s: State, from: number) {
@@ -412,17 +407,6 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
   }
   function start(s: State, context: Context) {
     sync(s, context);
-    const refilled = (context.seats ?? []).filter((member) => {
-      const p = s.seats[member.seat - 1];
-      return (
-        s.cfg.refill && member.botDifficulty && p?.balance === 0 && !p.sitting
-      );
-    });
-    if (nextEligible(s).length + refilled.length >= 2)
-      for (const member of refilled) {
-        s.seats[member.seat - 1]!.balance = s.cfg.points;
-        s.injected += s.cfg.points;
-      }
     const ready = nextEligible(s);
     if (ready.length < 2) {
       s.phase = 'waiting';
@@ -449,8 +433,6 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
         : clockwise(s, s.dealer).find((i) => ready.includes(i))!;
     s.number++;
     const order = clockwise(s, s.dealer).filter((i) => ready.includes(i));
-    s.small = ready.length === 2 ? s.dealer : order[0];
-    s.big = ready.length === 2 ? order[0] : order[1];
     s.deck = shuffled(
       makeDeck().filter((c): c is Card => c.suit !== null),
       random.index,
@@ -458,11 +440,9 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
     s.board = [];
     s.burns = [];
     s.events = [];
-    for (const member of refilled)
-      log(s, member.seat - 1, 'Refill', s.cfg.points);
     s.phase = 'preflop';
-    s.required = s.cfg.big;
-    s.increment = s.cfg.big;
+    s.required = openingCall;
+    s.increment = openingCall;
     s.seats.forEach((p, i) => {
       if (p)
         Object.assign(p, {
@@ -471,7 +451,7 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
           stage: 0,
           total: 0,
           acted: null,
-          threshold: s.cfg.big,
+          threshold: openingCall,
           vpip: false,
           pfr: false,
           hole: [],
@@ -479,15 +459,7 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
     });
     for (let pass = 0; pass < 2; pass++)
       for (const i of order) s.seats[i]!.hole.push(s.deck.shift()!);
-    for (const [i, amount, type] of [
-      [s.small, s.cfg.small, 'Small blind'],
-      [s.big, s.cfg.big, 'Big blind'],
-    ] as const) {
-      const actual = Math.min(amount, s.seats[i]!.balance);
-      contribution(s.seats[i]!, actual);
-      log(s, i, type, actual);
-    }
-    return advance(s, s.big);
+    return advance(s, ready.length === 2 ? order[0] : s.dealer);
   }
   return {
     config,
@@ -506,11 +478,9 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
         phase: 'waiting',
         number: 0,
         dealer: 0,
-        small: 0,
-        big: 0,
         activeSeat: null,
         required: 0,
-        increment: cfg.big,
+        increment: openingCall,
         deck: [],
         burns: [],
         board: [],
@@ -551,12 +521,6 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
       const p = s.seats[i];
       if (!p) return null;
       if (!betting(s)) {
-        if (a.type === 'refill' && s.cfg.refill && !p.balance) {
-          p.balance = s.cfg.points;
-          s.injected += p.balance;
-          log(s, i, 'Refill', p.balance);
-          return s;
-        }
         if (a.type === 'sit' && a.out !== p.sitting) {
           p.sitting = a.out;
           return s;
@@ -598,7 +562,7 @@ export function createPoker(random = { index: randomIndex, now: Date.now }) {
         if (next > s.required) {
           const full = next >= ops.min;
           if (full)
-            s.increment = s.required < s.cfg.big ? next : next - s.required;
+            s.increment = s.required < openingCall ? next : next - s.required;
           s.required = next;
           raised = true;
         }

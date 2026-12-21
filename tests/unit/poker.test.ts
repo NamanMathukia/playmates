@@ -101,21 +101,37 @@ describe('Hold’em hand evaluation', () => {
 });
 
 describe('Hold’em authoritative table', () => {
-  test('heads-up dealer acts first before the flop and big blind first after it', () => {
+  test('heads-up starts with an empty pot and a 100-point call', () => {
     const { initial, apply, game, players } = table(2);
-    expect(initial.small).toBe(initial.dealer);
     expect(initial.activeSeat).toBe(initial.dealer);
-    const s = apply(initial, { type: 'call' });
-    expect(s.activeSeat).toBe(s.big);
-    expect(game.privateState(s, players[s.big]).legal).toMatchObject({
-      check: true,
-      raise: true,
-      min: 20,
+    expect(game.publicState(initial).pot).toBe(0);
+    expect(initial.seats.map((p) => p!.balance)).toEqual([10000, 10000]);
+    expect(
+      game.privateState(initial, players[initial.dealer]).legal,
+    ).toMatchObject({
+      check: false,
+      cost: 100,
+      min: 200,
     });
-    const flop = apply(s, { type: 'check' });
-    expect(flop.activeSeat).toBe(initial.big);
+    const called = apply(initial, { type: 'call' });
+    expect(
+      game.privateState(called, players[called.activeSeat!]).legal,
+    ).toMatchObject({ check: false, cost: 100 });
+    const flop = apply(called, { type: 'call' });
+    expect(flop.activeSeat).not.toBe(initial.dealer);
     expect(flop.board).toHaveLength(3);
     expect(flop.burns).toHaveLength(1);
+    expect(
+      game.privateState(flop, players[flop.activeSeat!]).legal,
+    ).toMatchObject({ check: true, min: 100 });
+  });
+  test('accepts only the three starting stacks and rejects retired settings', () => {
+    for (const points of [5000, 10000, 20000])
+      expect(config.safeParse({ points }).success).toBe(true);
+    expect(config.safeParse({ points: 1000 }).success).toBe(false);
+    expect(config.safeParse({ points: 10000, refill: true }).success).toBe(
+      false,
+    );
   });
   test('short all-ins accumulate and reopen rights only at the full increment', () => {
     const { initial, apply, game, players, context } = table(5);
@@ -124,15 +140,15 @@ describe('Hold’em authoritative table', () => {
       (_, j) => (initial.activeSeat! + j) % 5,
     );
     const [first, second, third, fourth, fifth] = order;
-    let s = apply(initial, { type: 'raise', to: 100 });
-    s.seats[second]!.balance = 150 - s.seats[second]!.stage;
-    s.seats[fourth]!.balance = 190 - s.seats[fourth]!.stage;
+    let s = apply(initial, { type: 'raise', to: 200 });
+    s.seats[second]!.balance = 250 - s.seats[second]!.stage;
+    s.seats[fourth]!.balance = 300 - s.seats[fourth]!.stage;
     s = apply(s, { type: 'all_in' });
-    expect(s.increment).toBe(90);
-    expect(game.privateState(s, players[third]).legal?.min).toBe(240);
+    expect(s.increment).toBe(100);
+    expect(game.privateState(s, players[third]).legal?.min).toBe(350);
     s = apply(s, { type: 'call' });
     s = apply(s, { type: 'all_in' });
-    expect(s.required).toBe(190);
+    expect(s.required).toBe(300);
     s = apply(s, { type: 'call' }, players[fifth]);
     expect(game.privateState(s, players[first]).legal?.raise).toBe(true);
     s = apply(s, { type: 'call' });
@@ -140,18 +156,18 @@ describe('Hold’em authoritative table', () => {
     expect(
       game.apply(
         s,
-        { type: 'raise', to: 280 },
+        { type: 'raise', to: 400 },
         { ...context, actor: players[third] },
       ),
     ).toBeNull();
   });
   test('a single short all-in does not reopen action and the last cover runs out the board', () => {
     const { initial, apply, game, players } = table(2);
-    initial.seats[initial.big]!.balance = 15;
-    let s = apply(initial, { type: 'raise', to: 20 });
+    initial.seats.find((_, i) => i !== initial.dealer)!.balance = 250;
+    let s = apply(initial, { type: 'raise', to: 200 });
     s = apply(s, { type: 'all_in' });
     expect(game.privateState(s, players[s.dealer]).legal).toMatchObject({
-      due: 5,
+      due: 50,
       raise: false,
       allIn: false,
     });
@@ -163,12 +179,14 @@ describe('Hold’em authoritative table', () => {
   });
   test('fold refunds excess, hides both hands, and permits only the winner to show', () => {
     const { initial, apply, game, tick, players, context } = table(2);
-    const actor = initial.activeSeat!;
-    const winner = initial.big;
-    const s = apply(initial, { type: 'fold' });
-    expect(s.board).toEqual([]);
-    expect(s.history[0].awards[winner]).toBe(10);
-    expect(s.history[0].refunds[winner]).toBe(5);
+    const flop = apply(apply(initial, { type: 'call' }), { type: 'call' });
+    const winner = flop.activeSeat!;
+    const bet = apply(flop, { type: 'bet', to: 100 });
+    const actor = bet.activeSeat!;
+    const s = apply(bet, { type: 'fold' });
+    expect(s.board).toHaveLength(3);
+    expect(s.history[0].awards[winner]).toBe(200);
+    expect(s.history[0].refunds[winner]).toBe(100);
     expect(s.history[0].reveals).toEqual([]);
     expect(
       game.apply(s, { type: 'reveal' }, { ...context, actor: players[actor] }),
@@ -182,10 +200,10 @@ describe('Hold’em authoritative table', () => {
   });
   test('deadlines check or fold and preserve opponents’ hidden cards', () => {
     const { initial, apply, game, tick, players } = table(2);
-    const call = apply(initial, { type: 'call' });
-    const flop = tick(call);
-    expect(flop.phase).toBe('flop');
-    expect(flop.events.at(-1)?.action).toContain('Check');
+    const flop = apply(apply(initial, { type: 'call' }), { type: 'call' });
+    const checked = tick(flop);
+    expect(checked.phase).toBe('flop');
+    expect(checked.events.at(-1)?.action).toContain('Check');
     expect(tick(initial).history[0].showdown).toBe(false);
     for (const id of initial.seats[1]!.hole.map((c) => c.id)) {
       expect(JSON.stringify(game.publicState(initial))).not.toContain(id);
@@ -198,18 +216,15 @@ describe('Hold’em authoritative table', () => {
       legal: null,
     });
   });
-  test('sitting out and refills take effect between hands only', () => {
-    const { initial, apply, tick, game, players, context } = table(2);
+  test('players with zero balance stay out and refill actions are rejected', () => {
+    const { initial, apply, tick, game, context } = table(2);
     expect(game.apply(initial, { type: 'sit', out: true }, context)).toBeNull();
-    let s = apply(initial, { type: 'fold' });
+    const s = apply(initial, { type: 'fold' });
     s.seats[0]!.balance = 0;
-    const history = structuredClone(s.history);
-    s = apply(s, { type: 'refill' }, players[0]);
-    expect(s.seats[0]!.balance).toBe(1000);
-    expect(s.history).toEqual(history);
-    expect(game.apply(s, { type: 'refill' }, context)).toBeNull();
-    s = apply(s, { type: 'sit', out: true }, players[0]);
-    expect(tick(s).phase).toBe('waiting');
+    expect(game.action.safeParse({ type: 'refill' }).success).toBe(false);
+    const waiting = tick(s);
+    expect(waiting.phase).toBe('waiting');
+    expect(waiting.seats[0]!.balance).toBe(0);
   });
   test.each([2, 5, 10])(
     'conserves integer points in legal bot play at %s seats',
@@ -240,7 +255,7 @@ describe('Hold’em authoritative table', () => {
             (sum, p) => sum + (p?.balance ?? 0),
             game.publicState(s).pot,
           ),
-        ).toBe(count * 1000);
+        ).toBe(count * 10000);
       }
       expect(s.phase).toBe('result');
       expect(s.history[0].players.reduce((sum, p) => sum + p.net, 0)).toBe(0);

@@ -390,9 +390,8 @@ export function LiveRoom({
               </ul>
               {game.slug === 'poker' && (
                 <p>
-                  Starting playpoints {String(room.configuration.points)} ·{' '}
-                  {String(room.configuration.small)}/
-                  {String(room.configuration.big)} blinds
+                  Starting playpoints {String(room.configuration.points)} · 100
+                  to call before the flop
                 </p>
               )}
               {host &&

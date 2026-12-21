@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { config, handNames, handExamples } from './rules';
+import { handNames, handExamples, openingCall, startingStacks } from './rules';
 import './table.css';
 
 export function PokerRules() {
@@ -9,8 +9,8 @@ export function PokerRules() {
       <p>All playpoints are free, virtual and have no monetary value.</p>
       <p>
         Make your strongest five-card hand using any of your two private cards
-        and the five shared cards. The dealer button rotates. Two players post
-        blinds before the private cards are dealt.
+        and the five shared cards. The dealer button rotates. The pot starts at
+        zero, and the opening call before the flop is 100 playpoints.
       </p>
       <p>
         Pre-Flop starts with private cards only. The Flop adds three shared
@@ -33,8 +33,8 @@ export function PokerRules() {
         be low in A–2–3–4–5.
       </p>
       <p>
-        Between hands, players can sit out or return. If the host enables
-        refills, a player with zero may refill to the starting balance.
+        Between hands, players can sit out or return. Players who run out of
+        playpoints sit out for the rest of the session.
       </p>
       <h4>Hand rankings · strongest first</h4>
       <ol className="poker-reference">
@@ -56,11 +56,11 @@ const lesson = [
     board: 'No community cards yet',
     cards: 'A♠ K♠',
     prompt:
-      'The big blind contributed 10. You have contributed zero. Can you check?',
+      'The opening call is 100 and you have contributed zero. Can you check?',
     answers: ['Yes', 'No'],
     correct: 1,
     explanation:
-      'Checking is only legal when there is no outstanding contribution. You may call 10, raise, fold, or go all-in.',
+      'Checking is only legal when there is no outstanding contribution. You may call 100, raise, fold, or go all-in.',
   },
   {
     title: 'Flop',
@@ -76,11 +76,11 @@ const lesson = [
     title: 'Turn',
     board: 'Q♠ J♠ 2♦ 9♣',
     cards: 'A♠ K♠',
-    prompt: 'An opponent bets 20. What is the minimum full raise-to?',
-    answers: ['30', '40'],
+    prompt: 'An opponent bets 100. What is the minimum full raise-to?',
+    answers: ['150', '200'],
     correct: 1,
     explanation:
-      'The opening bet was 20. Raise by at least 20 more, to a total of 40.',
+      'The opening bet was 100. Raise by at least 100 more, to a total of 200.',
   },
   {
     title: 'River',
@@ -141,124 +141,19 @@ export function PokerTutorial() {
 }
 
 export function PokerOptions() {
-  const [startPreset, setStartPreset] = useState('1000');
-  const [points, setPoints] = useState('1000');
-  const [blindPreset, setBlindPreset] = useState('10');
-  const [big, setBig] = useState('10');
-  const [small, setSmall] = useState('5');
-  const valid = config.safeParse({
-    points: Number(points),
-    small: Number(small),
-    big: Number(big),
-  }).success;
   return (
     <>
       <label>
-        Starting playpoints preset{' '}
-        <select
-          value={startPreset}
-          onChange={(e) => {
-            const selected = e.target.value;
-            setStartPreset(selected);
-            if (selected !== 'custom') setPoints(selected);
-          }}
-        >
-          {[500, 1000, 2500, 5000, 10000].map((p) => (
-            <option key={p}>{p}</option>
+        Starting playpoints
+        <select name="points" defaultValue={10000}>
+          {startingStacks.map((points) => (
+            <option key={points} value={points}>
+              {points.toLocaleString('en-US')}
+            </option>
           ))}
-          <option value="custom">Custom amount</option>
         </select>
       </label>
-      {startPreset === 'custom' ? (
-        <label>
-          Starting playpoints{' '}
-          <input
-            name="points"
-            required
-            type="number"
-            min={2}
-            max={1000000}
-            value={points}
-            onChange={(e) => setPoints(e.target.value)}
-          />
-        </label>
-      ) : (
-        <input type="hidden" name="points" value={points} />
-      )}
-      <label>
-        Big blind preset{' '}
-        <select
-          value={blindPreset}
-          onChange={(e) => {
-            const selected = e.target.value;
-            setBlindPreset(selected);
-            if (selected !== 'custom') {
-              setBig(selected);
-              setSmall(String(Math.floor(Number(selected) / 2)));
-            }
-          }}
-        >
-          {[10, 20, 50, 100].map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-          <option value="custom">Custom amount</option>
-        </select>
-      </label>
-      {blindPreset === 'custom' ? (
-        <label>
-          Big blind{' '}
-          <input
-            name="big"
-            required
-            type="number"
-            min={2}
-            max={Number(points) || 1000000}
-            value={big}
-            onChange={(e) => {
-              setBig(e.target.value);
-              setSmall(String(Math.floor(Number(e.target.value) / 2)));
-            }}
-          />
-        </label>
-      ) : (
-        <input type="hidden" name="big" value={big} />
-      )}
-      <label>
-        Small blind{' '}
-        <input
-          name="small"
-          required
-          type="number"
-          min={1}
-          max={Number(big) - 1}
-          value={small}
-          onChange={(e) => setSmall(e.target.value)}
-        />
-      </label>
-      <fieldset className="poker-options">
-        <legend>Table options</legend>
-        <label>
-          <input type="checkbox" defaultChecked name="bots" /> Allow bots
-        </label>
-        <label>
-          <input type="checkbox" defaultChecked name="spectators" /> Allow
-          spectators
-        </label>
-        <label>
-          <input type="checkbox" defaultChecked name="refill" /> Allow playpoint
-          refills
-        </label>
-      </fieldset>
-      <p>
-        {Number(points).toLocaleString()} starting playpoints · {small}/{big}{' '}
-        blinds · 30 seconds per turn
-      </p>
-      {!valid && (
-        <p role="alert">
-          Choose a small blind below the big blind, and starting playpoints that
-          cover the big blind.
-        </p>
-      )}
+      <p>{openingCall} to call before the flop · 30 seconds per turn</p>
       <p>Playpoints are virtual and have no monetary value.</p>
     </>
   );

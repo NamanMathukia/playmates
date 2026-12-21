@@ -151,10 +151,7 @@ function HandDetails({
           <Face key={card.id} card={card} />
         ))}
       </div>
-      <p>
-        Dealer {name(hand.dealer)} · Small blind {name(hand.small)} · Big blind{' '}
-        {name(hand.big)}
-      </p>
+      <p>Dealer {name(hand.dealer)}</p>
       {hand.pots.map((pot, i) => (
         <p key={i}>
           {i === 0 ? 'Main pot' : 'Side pot ' + i} ·{' '}
@@ -426,8 +423,6 @@ export function PokerTable({
                     ? 'Online'
                     : 'Offline'}
                 {s.dealer === i ? ' · Dealer' : ''}
-                {s.small === i ? ' · SB' : ''}
-                {s.big === i ? ' · BB' : ''}
               </small>
               <small>
                 {row
@@ -475,10 +470,7 @@ export function PokerTable({
               .join(' · ')}
           </p>
         )}
-        <p>
-          {s.cfg.small}/{s.cfg.big} blinds · {s.required.toLocaleString()}{' '}
-          current contribution
-        </p>
+        <p>{s.required.toLocaleString()} current contribution</p>
         <p role="status">
           {turnName
             ? turnName + ' to act'
@@ -513,15 +505,6 @@ export function PokerTable({
                 onClick={() => act({ type: 'reveal' })}
               >
                 Show My Cards
-              </button>
-            )}
-            {mine?.refill && (
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => act({ type: 'refill' })}
-              >
-                Refill to {s.cfg.points.toLocaleString()}
               </button>
             )}
             {mine?.sit && (

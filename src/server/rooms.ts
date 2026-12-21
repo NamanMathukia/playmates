@@ -299,7 +299,14 @@ export async function roomCommand(actor: string, code: string, input: Command) {
         room.players.some((p) => !p.ready)
       )
         return failure('NOT_READY');
-      projection = engine.start(room.configuration, context);
+      if (room.gameSlug === 'poker') {
+        const legacy = engine.config.safeParse({
+          points: room.configuration.points,
+        });
+        projection = engine.start(legacy.success ? legacy.data : {}, context);
+      } else {
+        projection = engine.start(room.configuration, context);
+      }
     }
     if (input.op === 'action') {
       const { data: existing, error: lookupError } = await database()

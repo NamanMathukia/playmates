@@ -234,10 +234,7 @@ export function useRoom(initial: Snapshot) {
           return (
             !seat ||
             (seat.id !== p.id && !p.inheritsStack) ||
-            ((!seat.sitting || seat.id !== p.id) &&
-              (seat.balance > 0 ||
-                (room.configuration.refill !== false &&
-                  Boolean(p.botDifficulty))))
+            ((!seat.sitting || seat.id !== p.id) && seat.balance > 0)
           );
         }).length >= 2
       );

@@ -8,19 +8,11 @@ export const card = z.object({
   suit: z.enum(suits),
 });
 export type Card = z.infer<typeof card>;
-export const config = z
-  .strictObject({
-    points: z.number().int().min(2).max(1000000).default(1000),
-    small: z.number().int().min(1).max(999999).default(5),
-    big: z.number().int().min(2).max(1000000).default(10),
-    bots: z.boolean().default(true),
-    spectators: z.boolean().default(true),
-    refill: z.boolean().default(true),
-  })
-  .refine(
-    (c) => c.small < c.big && c.big <= c.points,
-    'Blinds must increase and fit within the starting balance.',
-  );
+export const openingCall = 100;
+export const startingStacks = [5000, 10000, 20000] as const;
+export const config = z.strictObject({
+  points: z.literal(startingStacks).default(10000),
+});
 export type Config = z.infer<typeof config>;
 
 export const handNames = [

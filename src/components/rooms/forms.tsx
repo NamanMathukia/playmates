@@ -102,14 +102,7 @@ export function HostForm({ game }: { game: Game }) {
       capacity: game.min === game.max ? game.max : Number(form.get('capacity')),
       configuration:
         game.slug === 'poker'
-          ? {
-              points: Number(form.get('points')),
-              small: Number(form.get('small')),
-              big: Number(form.get('big')),
-              bots: form.has('bots'),
-              spectators: form.has('spectators'),
-              refill: form.has('refill'),
-            }
+          ? { points: Number(form.get('points')) }
           : game.slug === 'mendikot'
             ? { mode: form.get('mode') }
             : game.slug === 'teen-patti'
@@ -129,7 +122,7 @@ export function HostForm({ game }: { game: Game }) {
       game.slug === 'poker' &&
       !pokerConfig.safeParse(payload.configuration).success
     ) {
-      setError('Choose valid starting playpoints and blinds.');
+      setError('Choose 5,000, 10,000, or 20,000 starting playpoints.');
       setBusy(false);
       pending.current = false;
       return;

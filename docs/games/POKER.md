@@ -1,10 +1,10 @@
 # No-Limit Texas Hold’em
 
-Poker is a casual 2–10 seat table using free virtual playpoints. The default stack is 1,000 with 5/10 blinds. The host can choose a different stack and blinds, and control bot seats, spectators, and between-hand refills. Stacks carry between hands at the same table. Players can sit out between hands.
+Poker is a casual 2–10 seat table using free virtual playpoints. Choose 5,000, 10,000, or 20,000 starting playpoints. The default is 10,000. Bots and spectators are available. Stacks carry between hands without refills. Players can sit out between hands.
 
 ## Engine and privacy
 
-The poker engine owns the shuffled deck, two-card deal, three burns, four betting streets, and all hand transitions. It records the nominal opening amount separately from actual blind contributions, and tracks each player’s last acted amount and applicable full-raise increment. A short all-in never lowers that increment. Cumulative increases can reopen raising for an individual player. Every raise uses a total for the street.
+The poker engine owns the shuffled deck, two-card deal, three burns, four betting streets, and all hand transitions. The pot starts empty and the pre-flop call is 100 playpoints. Later streets allow checking until someone bets, with a minimum opening bet of 100. The engine tracks each player’s last acted amount and applicable full-raise increment. A short all-in never lowers that increment. Cumulative increases can reopen raising for an individual player. Every raise uses a total for the street.
 
 The evaluator checks every five-card subset of a seven-card Hold’em hand. Straight and flush comparisons include all applicable kickers and the wheel. Identical hand values tie regardless of suit. The settlement ledger includes folded contributions, refunds unmatched excess, and awards each contribution layer independently. Odd points go clockwise from the dealer’s left. Net playpoints are awards minus matched contributions.
 

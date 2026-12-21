@@ -1,3 +1,4 @@
+import { openingCall } from './rules';
 import { ranks, suits } from '@/engines/card-engine/cards';
 import { randomIndex, shuffled } from '@/core/bots/random';
 import type { Difficulty } from '@/core/bots/config';
@@ -67,7 +68,9 @@ export function decidePoker(
     difficulty === 'hard'
       ? estimateEquity(s, mine, opponents, index)
       : base / Math.max(1, Math.sqrt(opponents));
-  const cost = legal.cost / (s.pot + legal.cost || 1);
+  const unopened =
+    s.phase === 'preflop' && s.pot === 0 && legal.cost <= openingCall;
+  const cost = unopened ? 0.22 : legal.cost / (s.pot + legal.cost || 1);
   const raises = s.events.filter((e) =>
     ['raise', 'all_in'].includes(e.action),
   ).length;
@@ -105,7 +108,7 @@ export function decidePoker(
   if (
     equity + position + (index(21) - 10) / 100 >= cost &&
     (difficulty !== 'easy' ||
-      legal.cost <= Math.max(s.cfg.big, Math.floor(player.balance / 5)))
+      legal.cost <= Math.max(openingCall, Math.floor(player.balance / 5)))
   )
     return { type: 'call' };
   return { type: 'fold' };
