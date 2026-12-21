@@ -41,21 +41,24 @@
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
-.teen-mode,
 .teen-rules details,
 .teen-score-list > div {
   padding: 12px;
   border: 1px solid #5b4a68;
   border-radius: 12px;
 }
-.teen-mode label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.teen-mode-preview,
+.teen-mode-example p,
+.teen-pool p {
+  margin: 0;
 }
-.teen-mode input[type='checkbox'],
-.teen-mode input[type='radio'] {
-  width: auto;
+.teen-mode-example summary,
+.teen-pool summary {
+  cursor: pointer;
+}
+.teen-pool {
+  display: grid;
+  gap: 8px;
 }
 .teen-table .actions {
   align-items: end;

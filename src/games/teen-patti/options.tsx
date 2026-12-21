@@ -49,8 +49,14 @@ export function TeenPattiOptions({ capacity }: { capacity: number }) {
   const [rounds, setRounds] = useState('10');
   const [mode, setMode] = useState(0);
   const [strategy, setStrategy] = useState(0);
-  const [pool, setPool] = useState(4095);
-  const [search, setSearch] = useState('');
+  const allModes = (1 << modes.length) - 1;
+  const [pool, setPool] = useState(allModes);
+  const [preview, setPreview] = useState(0);
+  const selected = strategy === 1 ? preview : mode;
+  const variation = modes[selected];
+  const selectedBit = 1 << selected;
+  const included = inPool(pool, selected);
+  const poolModes = modes.filter((_, index) => inPool(pool, index));
   const strategies = ['Fixed mode', 'Random mode', 'Host-selected mode'];
   return (
     <>
@@ -105,70 +111,91 @@ export function TeenPattiOptions({ capacity }: { capacity: number }) {
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="pool" value={pool} />
       <label>
-        Search variations{' '}
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        {strategy === 1
+          ? 'Choose a variation for the pool'
+          : strategy === 2
+            ? 'First-round variation'
+            : 'Variation'}
+        <select
+          value={selected}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            if (strategy === 1) setPreview(next);
+            else setMode(next);
+          }}
+        >
+          {(
+            ['Standard', 'Joker variations', 'Special variations'] as const
+          ).map((category) => (
+            <optgroup key={category} label={category}>
+              {modes.map(
+                (entry, index) =>
+                  entry.category === category && (
+                    <option key={entry.name} value={index}>
+                      {entry.name}
+                      {strategy === 1 && inPool(pool, index)
+                        ? ' (included)'
+                        : ''}
+                    </option>
+                  ),
+              )}
+            </optgroup>
+          ))}
+        </select>
       </label>
-      {['Standard', 'Joker variations', 'Special variations'].map(
-        (category) => {
-          const options = modes.flatMap((entry, i) =>
-            entry.category === category &&
-            (entry.name + ' ' + entry.rules)
-              .toLowerCase()
-              .includes(search.toLowerCase().trim())
-              ? [{ entry, i }]
-              : [],
-          );
-          return (
-            options.length > 0 && (
-              <fieldset key={category}>
-                <legend>{category}</legend>
-                <div className="teen-modes">
-                  {options.map(({ entry, i }) => (
-                    <div className="teen-mode" key={entry.name}>
-                      <label>
-                        <input
-                          type={strategy === 1 ? 'checkbox' : 'radio'}
-                          name="variation-picker"
-                          checked={
-                            strategy === 1 ? inPool(pool, i) : mode === i
-                          }
-                          onChange={() => {
-                            if (strategy !== 1) setMode(i);
-                            else
-                              setPool(
-                                (previous) => previous ^ (1 << i) || previous,
-                              );
-                          }}
-                        />{' '}
-                        {entry.name}
-                      </label>
-                      <p>
-                        {entry.difficulty} · {entry.cards}{' '}
-                        {entry.cards === 1 ? 'card' : 'cards'} · 3–10 players
-                      </p>
-                      <p>{entry.rules}</p>
-                      <details>
-                        <summary>Rules and example</summary>
-                        <p>{entry.example}</p>
-                        <p>
-                          {i === 8
-                            ? 'Weakest hand wins.'
-                            : i === 10
-                              ? 'Highest card wins.'
-                              : 'Strongest eligible hand wins at Show.'}
-                        </p>
-                      </details>
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-            )
-          );
-        },
+      <p className="teen-mode-preview">
+        <strong>{variation.name}</strong> · {variation.difficulty} ·{' '}
+        {variation.cards} {variation.cards === 1 ? 'card' : 'cards'} per player
+        <br />
+        {variation.rules}
+      </p>
+      <details className="teen-mode-example">
+        <summary>Card example</summary>
+        <p>{variation.example}</p>
+        <p>
+          {selected === 8
+            ? 'Weakest hand wins.'
+            : selected === 10
+              ? 'Highest card wins.'
+              : 'Strongest eligible hand wins at Show.'}
+        </p>
+      </details>
+      {strategy === 1 && (
+        <div className="teen-pool">
+          <div className="actions">
+            <button
+              type="button"
+              className="button outline compact"
+              disabled={included && poolModes.length === 1}
+              onClick={() => setPool(pool ^ selectedBit)}
+            >
+              {included ? 'Remove from pool' : 'Add to pool'}
+            </button>
+            <button
+              type="button"
+              className="button outline compact"
+              disabled={pool === selectedBit}
+              onClick={() => setPool(selectedBit)}
+            >
+              Use only {variation.name}
+            </button>
+            <button
+              type="button"
+              className="button outline compact"
+              disabled={pool === allModes}
+              onClick={() => setPool(allModes)}
+            >
+              Include all
+            </button>
+          </div>
+          <details>
+            <summary>
+              {poolModes.length}{' '}
+              {poolModes.length === 1 ? 'variation' : 'variations'} in the pool
+            </summary>
+            <p>{poolModes.map((entry) => entry.name).join(', ')}</p>
+          </details>
+        </div>
       )}
       <p>
         <strong>
@@ -178,14 +205,6 @@ export function TeenPattiOptions({ capacity }: { capacity: number }) {
         <br />
         Boot {boot(Number(points))} per seat · Automatic Show at{' '}
         {limit(Number(points), capacity).toLocaleString()}
-        <br />
-        {strategies[strategy]} ·{' '}
-        {strategy === 1
-          ? modes
-              .filter((_, i) => inPool(pool, i))
-              .map((entry) => entry.name)
-              .join(', ')
-          : modes[mode].name}
       </p>
       <p>{disclaimer}</p>
     </>
