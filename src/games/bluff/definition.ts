@@ -71,6 +71,7 @@ const outcome = {
 const selectedReveal = z.object({
   ...outcome,
   selected: card,
+  cards: z.array(card).optional(),
   position: z.number().int().positive(),
   matched: z.boolean(),
 });
@@ -325,10 +326,12 @@ export function createBluff(
           (option) => option.token === a.token,
         );
         if (position < 0) return null;
-        const selected = latestCards(s).find(
-          (card) => card.id === pending.options[position].cardId,
-        );
-        if (!selected) return null;
+        const byId = new Map(latestCards(s).map((card) => [card.id, card]));
+        const cards = pending.options
+          .map((option) => byId.get(option.cardId))
+          .filter((card) => card !== undefined);
+        if (cards.length !== pending.options.length) return null;
+        const selected = cards[position];
         const matched = selected.rank === previous.rank;
         const loser = matched ? seat : previous.seat;
         const winner = matched ? previous.seat : seat;
@@ -360,6 +363,7 @@ export function createBluff(
           declaration: previous,
           challenger: seat,
           selected,
+          cards,
           position: position + 1,
           matched,
           winner,
@@ -426,14 +430,15 @@ export function createBluff(
         }
         return s;
       }
-      if (!previous || previous.seat === seat) return null;
+      if (!previous) return null;
       if (a.type === 'pass') {
         s.stats[seat].passes++;
         s.passes.push(seat);
         s.history.push({ type: 'pass', seat });
         const cleared = s.hands.every(
           (_, i) =>
-            i === previous.seat || !available(s, i) || s.passes.includes(i),
+            !available(s, i) ||
+            s.passes.filter((passed) => passed === i).length >= 2,
         );
         if (!cleared) {
           s.activeSeat = nextSeat(s, seat);
@@ -450,7 +455,7 @@ export function createBluff(
             : nextSeat(s, previous.seat);
         return s;
       }
-      if (a.type !== 'challenge') return null;
+      if (a.type !== 'challenge' || previous.seat === seat) return null;
       s.phase = 'challenge_select';
       s.reveal = null;
       s.challenge = {

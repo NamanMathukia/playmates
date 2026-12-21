@@ -173,8 +173,9 @@ describe('Bluff', () => {
       selected: s.pile.at(-4),
       position: 1,
     });
-    for (const id of ordered.slice(1))
-      expect(JSON.stringify(game.publicState(result))).not.toContain(id);
+    expect(game.publicState(result).reveal?.cards?.map((c) => c.id)).toEqual(
+      ordered,
+    );
     expect(result.reveal?.collected).toBe(6);
     expect(result.hands[result.reveal!.loser]).toHaveLength(15);
     for (const id of early)
@@ -186,13 +187,36 @@ describe('Bluff', () => {
   test('everyone passing buries all cards and lets the declarer choose a new rank', () => {
     let s = play(start(), 3);
     const hidden = s.pile;
-    for (let i = 0; i < 3; i++) s = apply(s, { type: 'pass' });
+    for (let i = 0; i < 8; i++) s = apply(s, { type: 'pass' });
     expect(s.activeSeat).toBe(0);
     expect(s.latest).toBeNull();
     expect(s.discarded).toEqual(hidden);
     for (const c of hidden)
       expect(JSON.stringify(game.publicState(s))).not.toContain(c.id);
     expect(play(s, 1, 'K').latest?.rank).toBe('K');
+  });
+
+  test('both players get two chances to pass, including the declarer', () => {
+    let s = play(start(2), 1);
+    s = apply(s, { type: 'pass' });
+    expect(s.activeSeat).toBe(0);
+    expect(s.pile).toHaveLength(1);
+    expect(
+      game.apply(
+        s,
+        { type: 'challenge' },
+        { actor: actor(s), players: s.controllers },
+      ),
+    ).toBeNull();
+    const playedAgain = play(s, 1);
+    expect(playedAgain.pile).toHaveLength(2);
+    expect(playedAgain.passes).toEqual([]);
+    for (let i = 0; i < 2; i++) s = apply(s, { type: 'pass' });
+    expect(s.passes).toEqual([1, 0, 1]);
+    expect(s.pile).toHaveLength(1);
+    s = apply(s, { type: 'pass' });
+    expect(s.pile).toHaveLength(0);
+    expect(s.activeSeat).toBe(0);
   });
 
   test('pending finish survives passing and is reversed by a caught bluff', () => {
@@ -259,7 +283,7 @@ describe('Bluff', () => {
       incorrect: 1,
       correct: 0,
     });
-    expect(JSON.stringify(game.publicState(good))).not.toContain(wrong.id);
+    expect(JSON.stringify(game.publicState(good))).toContain(wrong.id);
     const bad = selected(pending, 1);
     expect(bad.reveal).toMatchObject({
       matched: false,
@@ -336,6 +360,8 @@ describe('Bluff', () => {
 
   test('all pass confirms a pending finish and replay requires both votes', () => {
     let s = apply(emptyLast(start(2), false), { type: 'pass' });
+    expect(s.phase).toBe('play');
+    s = apply(s, { type: 'pass' });
     expect(s.ranking).toEqual([0, 1]);
     expect(s.phase).toBe('vote');
     expect(game.publicState(s).result?.seats[0].stats.successful).toBe(1);

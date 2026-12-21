@@ -30,7 +30,7 @@ export function decideBluff(
   if (s.phase !== 'play' || s.active !== mine.id || !mine.hand.length)
     return null;
   const latest = s.latest;
-  if (latest) {
+  if (latest && latest.seat !== mine.seat) {
     const mineOfRank = mine.hand.filter((c) => c.rank === latest.rank).length;
     const impossible = latest.count > 4 * s.decks - mineOfRank;
     const pressure = s.pending === latest.seat ? 38 : 15;

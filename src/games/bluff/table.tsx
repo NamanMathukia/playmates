@@ -20,15 +20,9 @@ const labels: Partial<Record<Rank, string>> = {
   J: 'Jack',
   Q: 'Queen',
   K: 'King',
-  6: 'Six',
 };
 function claim(count: number, rank: Rank) {
-  return (
-    count +
-    ' ' +
-    (labels[rank] ?? rank) +
-    (count === 1 ? '' : rank === '6' ? 'es' : 's')
-  );
+  return count + ' ' + (labels[rank] ?? rank) + (count === 1 ? '' : 's');
 }
 const percent = (n: number, d: number) =>
   d ? Math.round((n / d) * 100) + '%' : '0%';
@@ -246,8 +240,9 @@ export function BluffTable({
           <p>
             On your turn, play, pass, or challenge the latest declaration. The
             challenger selects one face-down card from that declaration. The
-            selected rank decides who takes the entire pile. If everyone else
-            passes, the pile is discarded.
+            selected rank decides who takes the entire pile. Then every card in
+            that declaration is shown. The pile is discarded after two full
+            rounds of passes. Playing cards resets the pass count.
           </p>
           <p>
             Your last declaration must be resolved before you earn a place.
@@ -315,13 +310,15 @@ export function BluffTable({
             >
               Pass
             </button>
-            <button
-              className="button primary"
-              disabled={busy}
-              onClick={() => submit({ type: 'challenge' })}
-            >
-              Call Bluff
-            </button>
+            {s.latest.seat !== s.activeSeat && (
+              <button
+                className="button primary"
+                disabled={busy}
+                onClick={() => submit({ type: 'challenge' })}
+              >
+                Call Bluff
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -376,19 +373,24 @@ export function BluffTable({
           </p>
           <div className="panch-hand bluff-hand">
             {Array.from({ length: outcome.declaration.count }, (_, i) => {
+              const chosen =
+                'selected' in outcome && outcome.position === i + 1;
               const shown =
-                'selected' in outcome
-                  ? outcome.position === i + 1
-                    ? outcome.selected
-                    : undefined
-                  : outcome.cards[i];
+                outcome.cards?.[i] ?? (chosen ? outcome.selected : undefined);
               return shown ? (
                 <motion.div
                   key={i}
                   className="panch-card"
-                  aria-label={label(shown)}
+                  role="img"
+                  aria-label={
+                    chosen ? 'Selected card: ' + label(shown) : label(shown)
+                  }
                   initial={reduced ? false : { rotateY: 90 }}
                   animate={{ rotateY: 0 }}
+                  transition={{
+                    delay:
+                      !reduced && 'selected' in outcome && !chosen ? 0.2 : 0,
+                  }}
                 >
                   <Face card={shown} />
                 </motion.div>
@@ -582,6 +584,12 @@ export function BluffTable({
                           (event.matched
                             ? 'matched, challenge failed'
                             : 'did not match, challenge successful') +
+                          (event.cards
+                            ? ' · ' +
+                              event.cards
+                                .map((c) => c.rank + suitSymbols[c.suit])
+                                .join(' ')
+                            : '') +
                           ' · ' +
                           name(event.loser) +
                           ' collected ' +

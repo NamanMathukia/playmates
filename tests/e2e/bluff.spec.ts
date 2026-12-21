@@ -110,6 +110,11 @@ test('two Bluff players can challenge, reconnect and unanimously replay', async 
         name: 'Selected card did not match — challenge successful',
       }),
     ).toBeVisible();
+    await expect(
+      opener.page
+        .getByRole('region', { name: 'Challenge result' })
+        .getByRole('img'),
+    ).toHaveCount(2);
     await opener.page.reload();
     expect((await snap(opener)).privateState.hand).toHaveLength(104);
     await expect(
@@ -118,6 +123,12 @@ test('two Bluff players can challenge, reconnect and unanimously replay', async 
     await opponent.page.getByRole('button', { name: 'Select All' }).click();
     await opponent.page.getByLabel('Declared rank').selectOption('K');
     await opponent.page.getByRole('button', { name: 'Play 104 Kings' }).click();
+    await opener.page
+      .getByRole('button', { name: 'Pass', exact: true })
+      .click();
+    await expect
+      .poll(async () => (await snap(opener)).publicState.passes)
+      .toHaveLength(1);
     await opener.page
       .getByRole('button', { name: 'Pass', exact: true })
       .click();

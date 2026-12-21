@@ -4,11 +4,11 @@ Host Bluff from the game shelf. Choose 2–12 seats and 1–4 standard decks, th
 
 ## Rules
 
-The starting player declares a rank and plays any number of cards face down. Any physical cards in the hand are legal. While the pile is active, the next player can play cards declaring the same rank, pass, or call Bluff on the latest declaration. A pass does not end the right to challenge. If all eligible opponents pass, the pile is discarded and the latest player leads again, or the next unranked player leads if the latest player just placed.
+The starting player declares a rank and plays any number of cards face down. Any physical cards in the hand are legal. While the pile is active, the next player can play cards declaring the same rank, pass, or call Bluff on the latest declaration. A pass does not end the right to challenge. After two consecutive rounds of passes from all eligible players, including the latest declarer if they still have cards, the pile is discarded and the latest player leads again, or the next unranked player leads if the latest player just placed. Playing a new declaration resets the pass count. Players can challenge another player’s declaration.
 
-A challenge pauses play while the challenger chooses one face-down card from the latest declaration. A matching rank makes the challenger collect the entire pile. Otherwise, the declarer collects it and the challenger leads. If a matching card confirms the declarer's pending finish, the challenger leads instead. The selection order is shuffled once and restored on reconnect. The reveal phase shows only the selected card.
+A challenge pauses play while the challenger chooses one face-down card from the latest declaration. A matching rank makes the challenger collect the entire pile. Otherwise, the declarer collects it and the challenger leads. If a matching card confirms the declarer's pending finish, the challenger leads instead. The selection order is shuffled once and restored on reconnect. After the selected card decides the outcome, everyone sees all cards in that declaration. Earlier declarations stay face down.
 
-An empty hand is pending until a later play supersedes it, all eligible opponents pass, or a challenge verifies it. A caught bluff returns the pile and cancels the pending finish. The last unranked seat receives the final place. After results, every current controller must approve replay. Bots vote automatically. Replay reshuffles with the same configuration and preserves cumulative seat totals.
+An empty hand is pending until a later play supersedes it, two full rounds of passes clear the pile, or a challenge verifies it. A caught bluff returns the pile and cancels the pending finish. The last unranked seat receives the final place. After results, every current controller must approve replay. Bots vote automatically. Replay reshuffles with the same configuration and preserves cumulative seat totals.
 
 ## Seats and statistics
 
