@@ -205,7 +205,11 @@ export function useRoom(initial: Snapshot) {
     session?.updatedAt
       ? Date.parse(session.updatedAt) + botSettings.delayMs
       : undefined;
-  const due =
+  const rummyDeadline =
+    room.gameSlug === 'rummy' && session
+      ? ((session.publicState as { deadline?: number | null }).deadline ?? null)
+      : null;
+  const scheduledDue =
     mangooseIntro ??
     revealUntil ??
     mangooseObserve ??
@@ -216,7 +220,11 @@ export function useRoom(initial: Snapshot) {
             ? 0
             : Date.parse(seat.lastSeen) + botSettings.takeoverMs,
         )
-      : null);
+      : rummyDeadline);
+  const due =
+    rummyDeadline === null
+      ? scheduledDue
+      : Math.min(rummyDeadline, scheduledDue ?? rummyDeadline);
   const scheduledSeat = seat?.id;
   const sessionId = session?.id;
   const sessionVersion = session?.version;

@@ -34,6 +34,7 @@ export type Game = {
     min: number;
     max: number;
     value: number;
+    choices?: { value: number; label: string }[];
   }[];
 };
 export const hasCardBots = (slug: string) =>
@@ -41,9 +42,10 @@ export const hasCardBots = (slug: string) =>
   slug === 'satti-atthi' ||
   slug === 'mendikot' ||
   slug === 'bluff' ||
-  slug === 'mangoose';
+  slug === 'mangoose' ||
+  slug === 'rummy';
 export const hasSeatReplacement = (slug: string) =>
-  slug === 'bluff' || slug === 'mangoose';
+  slug === 'bluff' || slug === 'mangoose' || slug === 'rummy';
 export const catalogue: Game[] = [
   {
     identifier: 'GAME_001',
@@ -121,12 +123,42 @@ export const catalogue: Game[] = [
   {
     slug: 'rummy',
     name: 'Rummy',
-    description: 'Find your sets, make your runs, and beat the table.',
+    description:
+      'Draw, group, and declare in 13-card Indian Points Rummy. The lowest match score wins.',
     category: 'cards',
     art: 'rummy',
     min: 2,
     max: 6,
-    availability: 'coming-soon',
+    availability: 'available',
+    rules:
+      'Make at least two sequences including one pure sequence, and group all 13 cards before declaring.',
+    options: [
+      {
+        key: 'rounds',
+        label: 'Match length',
+        min: 0,
+        max: 10,
+        value: 1,
+        choices: [
+          { value: 1, label: 'One round' },
+          { value: 3, label: '3 rounds' },
+          { value: 5, label: '5 rounds' },
+          { value: 10, label: '10 rounds' },
+          { value: 0, label: 'Unlimited' },
+        ],
+      },
+      {
+        key: 'seconds',
+        label: 'Time per draw or discard',
+        min: 30,
+        max: 60,
+        value: 30,
+        choices: [
+          { value: 30, label: '30 seconds' },
+          { value: 60, label: '60 seconds' },
+        ],
+      },
+    ],
   },
   {
     slug: 'judgement',

@@ -110,6 +110,12 @@ describe('multiplayer contracts', () => {
           12,
           'available',
         ]);
+      } else if (game.slug === 'rummy') {
+        expect([game.min, game.max, game.availability]).toEqual([
+          2,
+          6,
+          'available',
+        ]);
       } else if (game.slug === 'mangoose') {
         expect([game.min, game.max, game.availability]).toEqual([
           2,

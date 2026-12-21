@@ -175,6 +175,7 @@ export function LiveRoom({
               {GameView ? (
                 <GameView
                   viewer={room.me}
+                  sessionId={playing.id}
                   onLeave={() => void command({ op: 'leave' })}
                   publicState={playing.publicState}
                   privateState={playing.privateState}

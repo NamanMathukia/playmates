@@ -5,6 +5,7 @@ import { requireUser } from '@/server/auth';
 import { getGame } from '@/server/games';
 import { availabilityName, categoryName } from '@/games/catalogue';
 import { MangooseRules } from '@/games/mangoose/help';
+import { RummyRules } from '@/games/rummy/help';
 import { GameArt } from '@/components/games/art';
 export default async function Details({
   params,
@@ -49,6 +50,14 @@ export default async function Details({
               <p>Play privately on this device with two configurable bots.</p>
             </Link>
           )}
+          {game.slug === 'rummy' && (
+            <Link className="mode" href="/practice/rummy">
+              <h2>Learn to play Rummy</h2>
+              <p>
+                Practice drawing, grouping and declaring in a guided lesson.
+              </p>
+            </Link>
+          )}
           <Link
             className="mode host-mode"
             href={'/games/' + game.slug + '/host'}
@@ -79,6 +88,8 @@ export default async function Details({
           <h2>How to play</h2>
           {game.slug === 'mangoose' ? (
             <MangooseRules />
+          ) : game.slug === 'rummy' ? (
+            <RummyRules />
           ) : (
             <p className="lede">{game.rules}</p>
           )}

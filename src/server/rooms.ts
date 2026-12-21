@@ -163,6 +163,25 @@ export async function roomCommand(actor: string, code: string, input: Command) {
         });
       }
     }
+    if (room.gameSlug === 'rummy' && session) {
+      const view = session.publicState as {
+        deadline?: number | null;
+        phase?: string;
+      };
+      if (
+        view.deadline != null &&
+        ['draw', 'discard'].includes(view.phase ?? '') &&
+        Date.now() >= view.deadline
+      ) {
+        return roomCommand(actor, code, {
+          op: 'action',
+          sessionId: session.id,
+          expectedVersion: session.version,
+          actionId: crypto.randomUUID(),
+          action: { type: 'timeout' },
+        });
+      }
+    }
     return runBotTurn(room);
   }
   if (

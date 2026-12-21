@@ -1,0 +1,74 @@
+.rummy-table {
+  min-width: 0;
+}
+.rummy-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 98px), 1fr));
+}
+.rummy-seats strong {
+  overflow-wrap: anywhere;
+}
+.rummy-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.rummy-clock {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.rummy-piles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+}
+.rummy-piles .button,
+.rummy-wild {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: min(88px, 100%);
+}
+.rummy-piles .button {
+  padding: 7px 9px;
+}
+.rummy-lane,
+.rummy-results details {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #584764;
+  border-radius: 12px;
+  margin-block: 8px;
+}
+.rummy-lane h4 {
+  margin: 0;
+}
+.rummy-lane .panch-hand {
+  min-height: 20px;
+  padding: 4px;
+}
+.rummy-table .panch-card small {
+  display: block;
+  font-size: 0.65rem;
+}
+.rummy-results,
+.rummy-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rummy-results details {
+  flex: 1 1 230px;
+}
+.rummy-activity {
+  max-height: 12rem;
+  overflow: auto;
+}
+.rummy-lesson .panch-hand {
+  margin-block: 14px;
+}

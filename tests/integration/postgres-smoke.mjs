@@ -925,3 +925,133 @@ assert.equal(
 console.log(
   'Bluff selection smoke passed: bot phase authorization, replacement token privacy and order, and stale bot rejection.',
 );
+
+const rummyCode = '7K3X9ABR';
+const rummyHost = query(
+  "select player_identity_create('RummyHost','mint',repeat('7',64),repeat('8',64))",
+);
+const ru = (sql) => JSON.parse(query(sql));
+const ruSnap = (id) => ru(`select room_snapshot('${id}','${rummyCode}',false)`);
+assert.equal(
+  ru(
+    `select room_create('${rummyHost}','rummy','${rummyCode}','Rummy smoke',2,'{"rounds":3,"seconds":30}',gen_random_uuid(),false)`,
+  ).code,
+  'CREATED',
+);
+assert.equal(
+  ru(
+    `select room_manage_bot('${rummyHost}','${rummyCode}','add_bot','medium',null)`,
+  ).code,
+  'OK',
+);
+const ruLobby = ruSnap(rummyHost);
+const ruBot = ruLobby.players.find((p) => p.botDifficulty);
+const ruView = {
+  phase: 'draw',
+  active: ruBot.id,
+  votes: [],
+  deadline: Date.now() + 30000,
+};
+const ruPrivate = {
+  ...ruView,
+  controllers: [rummyHost, ruBot.id],
+  credit: [rummyHost, ruBot.id],
+  activeSeat: 1,
+  wild: '2',
+  settings: { rounds: 3, seconds: 30 },
+  hands: [['host-card'], ['bot-card']],
+  closed: ['hidden-stock'],
+  statuses: ['active', 'active'],
+  submitted: [null, null],
+  protectedId: null,
+};
+assert.equal(
+  ru(`select game_commit('${rummyHost}','${rummyCode}','start',${ruLobby.revision},null,0,null,null,null,
+  '${JSON.stringify(ruPrivate)}','${JSON.stringify(ruView)}','{"${rummyHost}":{"hand":["host-card"]}}',null,false)`)
+    .code,
+  'OK',
+);
+const ruStart = ruSnap(rummyHost);
+assert.ok(!JSON.stringify(ruStart).includes('hidden-stock'));
+assert.ok(!JSON.stringify(ruStart).includes('bot-card'));
+const ruDrawn = { ...ruPrivate, phase: 'discard', protectedId: 'open-draw' };
+const ruReceipt = query('select gen_random_uuid()');
+const ruBotDraw = () =>
+  ru(`select game_commit_bot('${rummyHost}','${ruBot.id}','${rummyCode}',${ruStart.revision},'${ruStart.session.id}',0,
+  '${ruReceipt}','draw','{"type":"draw","source":"open"}','${JSON.stringify(ruDrawn)}','${JSON.stringify({ ...ruView, phase: 'discard' })}','{}',null,300000,0)`);
+const ruResults = await Promise.all(
+  [0, 1].map(async () => {
+    const { stdout } = await run('psql', [
+      ...args,
+      '-c',
+      `select game_commit_bot('${rummyHost}','${ruBot.id}','${rummyCode}',${ruStart.revision},'${ruStart.session.id}',0,
+  '${ruReceipt}','draw','{"type":"draw","source":"open"}','${JSON.stringify(ruDrawn)}','${JSON.stringify({ ...ruView, phase: 'discard' })}','{}',null,300000,0)`,
+    ]);
+    return JSON.parse(stdout).code;
+  }),
+);
+assert.deepEqual(ruResults.sort(), ['CONFLICT', 'OK']);
+assert.equal(ruBotDraw().code, 'CONFLICT');
+assert.equal(
+  ru(
+    `select room_bluff_authorize('${rummyHost}','${rummyCode}','${ruBot.id}','PanchPlayer')`,
+  ).code,
+  'OK',
+);
+assert.equal(
+  ru(`select room_admit('${registered.id}','${rummyCode}',false,true)`).code,
+  'JOINED',
+);
+const ruReplacement = ruSnap(registered.id);
+assert.equal(ruReplacement.session.publicState.phase, 'discard');
+assert.equal(ruReplacement.session.privateState.protectedId, 'open-draw');
+assert.deepEqual(ruReplacement.session.privateState.hand, ['bot-card']);
+assert.equal(ruReplacement.session.publicState.active, registered.id);
+assert.equal(ruReplacement.session.id, ruStart.session.id);
+assert.equal(
+  ru(`select room_admit('${a}','${rummyCode}',false,true)`).code,
+  'GAME_STARTED',
+);
+const ruFinal = {
+  status: 'complete',
+  winners: [rummyHost],
+  history: [{ round: 1, scores: [{ id: rummyHost, penalty: 0 }] }],
+  credit: [rummyHost, null],
+  totals: [0, 40],
+  stats: [
+    {
+      rounds: 1,
+      roundWins: 1,
+      penalty: 0,
+      valid: 1,
+      invalid: 0,
+      first: 0,
+      middle: 0,
+    },
+    {},
+  ],
+};
+const ruFinalReceipt = query('select gen_random_uuid()');
+const ruFinish = () =>
+  ru(`select game_commit('${rummyHost}','${rummyCode}','action',${ruReplacement.revision},
+  '${ruReplacement.session.id}',${ruReplacement.session.version},'${ruFinalReceipt}','declare','{}',
+  '{"phase":"complete"}','{"phase":"complete"}','{}','${JSON.stringify(ruFinal)}',false)`);
+assert.equal(ruFinish().code, 'OK');
+assert.equal(ruFinish().code, 'OK');
+assert.equal(
+  query(
+    `select count(*) from game_results where session_id='${ruReplacement.session.id}'`,
+  ),
+  '1',
+);
+assert.equal(
+  query(`select rummy_profile_summary('${rummyHost}')->>'wins'`),
+  '1',
+);
+assert.equal(
+  query(`select rummy_profile_summary('${registered.id}')->>'matches'`),
+  '0',
+);
+console.log(
+  'Rummy smoke passed: private snapshots, bot draw race, authorized mid-turn replacement, and idempotent personal statistics.',
+);

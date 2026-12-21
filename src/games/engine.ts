@@ -5,6 +5,7 @@ import { sattiAtthi } from './satti-atthi/definition';
 import { mendikot } from './mendikot/definition';
 import { bluff } from './bluff/definition';
 import { mangoose } from './mangoose/definition';
+import { rummy } from './rummy/definition';
 import { counter } from './multiplayer-test';
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -62,5 +63,6 @@ export const gameEngines: Readonly<
   'satti-atthi': defineGame(sattiAtthi),
   mendikot: defineGame(mendikot),
   bluff: defineGame(bluff),
+  rummy: defineGame(rummy),
   mangoose: defineGame(mangoose),
 };

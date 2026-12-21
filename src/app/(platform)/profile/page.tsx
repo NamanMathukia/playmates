@@ -14,10 +14,11 @@ export default async function Profile({
   searchParams: Promise<{ error?: string }>;
 }) {
   const user = await requireUser('/profile');
-  const [info, summary, { error }] = await Promise.all([
+  const [info, summary, { error }, rummy] = await Promise.all([
     profile(user.id),
     database().rpc('player_match_summary', { p_actor: user.id }),
     searchParams,
+    database().rpc('rummy_profile_summary', { p_actor: user.id }),
   ]);
   if (summary.error) throw new Error('Player statistics unavailable');
   const stats = summary.data as {
@@ -25,6 +26,18 @@ export default async function Profile({
     won: number;
     recent: { date: string; won: boolean; rounds: number }[];
   };
+  const rummyStats = rummy.data as {
+    matches: number;
+    wins: number;
+    rounds: number;
+    roundWins: number;
+    penalty: number;
+    best: number | null;
+    valid: number;
+    invalid: number;
+    first: number;
+    middle: number;
+  } | null;
   return (
     <div className="wrap section">
       <h1>Your profile</h1>
@@ -57,6 +70,27 @@ export default async function Profile({
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+        {rummyStats && rummyStats.matches > 0 && (
+          <section>
+            <h3>Rummy</h3>
+            <p>
+              {rummyStats.wins}/{rummyStats.matches} matches won ·{' '}
+              {Math.round((rummyStats.wins / rummyStats.matches) * 100)}% win
+              rate · best score {rummyStats.best}
+            </p>
+            <p>
+              {rummyStats.roundWins}/{rummyStats.rounds} rounds won ·{' '}
+              {rummyStats.penalty} penalty points ·{' '}
+              {(rummyStats.penalty / Math.max(1, rummyStats.rounds)).toFixed(1)}{' '}
+              per round
+            </p>
+            <p>
+              {rummyStats.valid} valid / {rummyStats.invalid} invalid
+              declarations · {rummyStats.first} first / {rummyStats.middle}{' '}
+              middle drops
+            </p>
           </section>
         )}
         {error && (

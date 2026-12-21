@@ -172,14 +172,24 @@ export function HostForm({ game }: { game: Game }) {
       {game.options?.map((option) => (
         <label key={option.key}>
           {option.label}
-          <input
-            name={option.key}
-            type="number"
-            min={option.min}
-            max={option.max}
-            defaultValue={option.value}
-            required
-          />
+          {option.choices ? (
+            <select name={option.key} defaultValue={option.value} required>
+              {option.choices.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name={option.key}
+              type="number"
+              min={option.min}
+              max={option.max}
+              defaultValue={option.value}
+              required
+            />
+          )}
         </label>
       ))}
       <p className="privacy-note">
