@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   ranks,
   suits,
@@ -177,93 +177,97 @@ export function RummyHand({
           Undo
         </button>
       </div>
-      {lanes.map((lane, index) => {
-        const kind = index
-          ? classify(
-              lane.map((id) => cards.get(id)!),
-              wild,
-            )
-          : null;
-        return (
-          <div
-            key={index}
-            className="rummy-lane"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              move([e.dataTransfer.getData('text/plain')], index);
-            }}
-          >
-            <div className="section-top">
-              <h4>
-                {index
-                  ? 'Group ' +
-                    index +
-                    ' · ' +
-                    (kind ? names[kind] : 'Invalid Group')
-                  : 'Ungrouped Cards'}
-              </h4>
-              {index > 0 && (
-                <div className="actions">
-                  <button
-                    className="button outline compact"
-                    disabled={!picked.length}
-                    onClick={() => move(picked, index)}
-                  >
-                    Move Selected Here
-                  </button>
-                  <button
-                    className="button outline compact"
-                    onClick={() => move(lane, 0)}
-                  >
-                    Ungroup
-                  </button>
-                </div>
-              )}
+      <div className="rummy-rack">
+        {lanes.map((lane, index) => {
+          const kind = index
+            ? classify(
+                lane.map((id) => cards.get(id)!),
+                wild,
+              )
+            : null;
+          return (
+            <div
+              key={index}
+              className="rummy-lane"
+              data-empty={lane.length === 0}
+              style={{ '--rummy-card-count': lane.length } as CSSProperties}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                move([e.dataTransfer.getData('text/plain')], index);
+              }}
+            >
+              <div className="panch-hand">
+                {lane.map((id) => {
+                  const card = cards.get(id)!;
+                  return (
+                    <button
+                      key={id}
+                      draggable
+                      className="panch-card"
+                      aria-label={
+                        faceLabel(card, wild) +
+                        (id === protectedId ? ', cannot discard this turn' : '')
+                      }
+                      aria-pressed={picked.includes(id)}
+                      data-card-action={
+                        canDiscard && !busy && id !== protectedId
+                          ? 'play'
+                          : undefined
+                      }
+                      onDragStart={(e) =>
+                        e.dataTransfer.setData('text/plain', id)
+                      }
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        move([e.dataTransfer.getData('text/plain')], index, id);
+                      }}
+                      onClick={() =>
+                        setSelected((old) =>
+                          old.includes(id)
+                            ? old.filter((p) => p !== id)
+                            : [...old, id],
+                        )
+                      }
+                    >
+                      <RummyFace card={card} wild={wild} />
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="rummy-group-meta">
+                <h4>
+                  {index
+                    ? 'Group ' +
+                      index +
+                      ' · ' +
+                      (kind ? names[kind] : 'Invalid Group')
+                    : 'Ungrouped Cards'}
+                </h4>
+                {index > 0 && (
+                  <div className="rummy-group-actions">
+                    <button
+                      className="rummy-group-action"
+                      disabled={!picked.length}
+                      onClick={() => move(picked, index)}
+                    >
+                      Move Here
+                    </button>
+                    <button
+                      className="rummy-group-action"
+                      onClick={() => move(lane, 0)}
+                    >
+                      Ungroup
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="panch-hand">
-              {lane.map((id) => {
-                const card = cards.get(id)!;
-                return (
-                  <button
-                    key={id}
-                    draggable
-                    className="panch-card"
-                    aria-label={
-                      faceLabel(card, wild) +
-                      (id === protectedId ? ', cannot discard this turn' : '')
-                    }
-                    aria-pressed={picked.includes(id)}
-                    data-card-action={
-                      canDiscard && !busy && id !== protectedId
-                        ? 'play'
-                        : undefined
-                    }
-                    onDragStart={(e) =>
-                      e.dataTransfer.setData('text/plain', id)
-                    }
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      move([e.dataTransfer.getData('text/plain')], index, id);
-                    }}
-                    onClick={() =>
-                      setSelected((old) =>
-                        old.includes(id)
-                          ? old.filter((p) => p !== id)
-                          : [...old, id],
-                      )
-                    }
-                  >
-                    <RummyFace card={card} wild={wild} />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
       <p role="status">
         Pure sequence {progress.pure ? '✓' : 'needed'} ·{' '}
         {Math.min(2, progress.sequences)}/2 sequences ·{' '}

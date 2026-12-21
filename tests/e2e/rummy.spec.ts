@@ -66,6 +66,23 @@ test('hosts a Rummy room with bots, preserves a draw after reload and scores a d
     await expect(
       page.getByRole('button', { name: 'Auto Arrange' }),
     ).toBeEnabled();
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    const loose = hand.locator('.rummy-lane').first();
+    for (let group = 0; group < 2; group++) {
+      const cards = loose.locator('button.panch-card');
+      for (let index = 0; index < 3; index++) await cards.nth(index).click();
+      await hand.getByRole('button', { name: 'Group Selected' }).click();
+    }
+    const firstGroup = hand.locator('.rummy-lane').nth(1);
+    const secondGroup = hand.locator('.rummy-lane').nth(2);
+    await expect(firstGroup.locator('button.panch-card')).toHaveCount(3);
+    await expect(secondGroup.locator('button.panch-card')).toHaveCount(3);
+    const first = await firstGroup.boundingBox();
+    const second = await secondGroup.boundingBox();
+    expect(second!.y).toBe(first!.y);
+    expect(second!.x).toBeGreaterThan(first!.x + first!.width);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(hand.locator('button.panch-card')).toHaveCount(14);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
