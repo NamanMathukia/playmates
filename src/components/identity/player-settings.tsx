@@ -1,11 +1,17 @@
 'use client';
 import { useState } from 'react';
+import {
+  setAudioPreference,
+  useAudioPreference,
+} from '@/components/rooms/audio-preferences';
 import { avatars, type AvatarStyle } from '@/core/player/identity';
 import { requestJson } from '@/core/multiplayer/http-client';
 import { AvatarPicker } from './onboarding';
 import { signOut } from '@/server/auth-actions';
 
 export function PlayerSettings({ initialAvatar }: { initialAvatar: string }) {
+  const music = useAudioPreference('music');
+  const effects = useAudioPreference('effects');
   const [avatar, setAvatar] = useState<AvatarStyle>(
     avatars.find((value) => value === initialAvatar) ?? 'violet',
   );
@@ -40,6 +46,29 @@ export function PlayerSettings({ initialAvatar }: { initialAvatar: string }) {
   return (
     <section className="form-stack">
       <h3>Player settings</h3>
+      <fieldset className="form-stack">
+        <legend>Game audio</legend>
+        <label className="identity-checkbox">
+          <input
+            type="checkbox"
+            checked={music}
+            onChange={(event) =>
+              setAudioPreference('music', event.target.checked)
+            }
+          />{' '}
+          Background music
+        </label>
+        <label className="identity-checkbox">
+          <input
+            type="checkbox"
+            checked={effects}
+            onChange={(event) =>
+              setAudioPreference('effects', event.target.checked)
+            }
+          />{' '}
+          Sound effects
+        </label>
+      </fieldset>
       <AvatarPicker value={avatar} onChange={setAvatar} />
       <button
         className="button outline"

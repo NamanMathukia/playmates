@@ -1247,13 +1247,9 @@ progress {
 .room-play-layout .room-side {
   padding: 12px 16px;
 }
-.room-side summary,
-.table-audio-options summary {
+.room-side summary {
   cursor: pointer;
   font-weight: 750;
-}
-.table-feedback-controls {
-  margin-top: 8px;
 }
 .room-with-reactions {
   padding-bottom: calc(112px + env(safe-area-inset-bottom));

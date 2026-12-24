@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Music2, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Sparkles } from 'lucide-react';
+import { useAudioPreference } from './audio-preferences';
 
 const turnPhases = new Set([
   'play',
@@ -44,15 +45,38 @@ export function TableFeedback({
   const active = view?.phase && turnPhases.has(view.phase) ? view.active : null;
   const yours = active === viewer;
   const result = Boolean(view?.complete || resultPhases.has(view?.phase ?? ''));
-  const [enabled, setEnabled] = useState(false);
-  const [musicOn, setMusicOn] = useState(false);
+  const enabled = useAudioPreference('effects');
+  const musicOn = useAudioPreference('music');
   const music = useRef<HTMLAudioElement>(null);
-  useEffect(() => {
-    const track = music.current;
-    return () => track?.pause();
-  }, []);
   const move = useRef<HTMLAudioElement>(null);
   const alert = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const track = music.current;
+    if (!musicOn || !track) return;
+    function start() {
+      if (track?.paused && document.visibilityState === 'visible') {
+        void track.play().catch(() => {});
+      }
+    }
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') track?.pause();
+      else start();
+    }
+    start();
+    document.addEventListener('click', start, true);
+    document.addEventListener('keydown', start, true);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('click', start, true);
+      document.removeEventListener('keydown', start, true);
+      document.removeEventListener('visibilitychange', onVisibility);
+      track.pause();
+    };
+  }, [musicOn]);
+  useEffect(() => {
+    const clips = [move.current, alert.current];
+    return () => clips.forEach((clip) => clip?.pause());
+  }, [enabled]);
   const previous = useRef({ version, yours, result });
   useEffect(() => {
     const last = previous.current;
@@ -88,60 +112,7 @@ export function TableFeedback({
                 : 'Table live'}
         </span>
       </div>
-      <details className="table-audio-options">
-        <summary>Audio</summary>
-        <div className="actions table-feedback-controls">
-          <button
-            type="button"
-            className="button outline compact"
-            aria-pressed={musicOn}
-            onClick={() => {
-              const track = music.current;
-              if (!track) return;
-              if (musicOn) {
-                track.pause();
-                return;
-              }
-              void track.play().catch(() => setMusicOn(false));
-            }}
-          >
-            <Music2 size={17} aria-hidden="true" />
-            {musicOn ? 'Music on' : 'Music off'}
-          </button>
-          <button
-            type="button"
-            className="button outline compact"
-            aria-pressed={enabled}
-            onClick={() => {
-              const next = !enabled;
-              setEnabled(next);
-              alert.current?.pause();
-              const clip = move.current;
-              if (!clip) return;
-              clip.pause();
-              if (next) {
-                clip.currentTime = 0;
-                void clip.play().catch(() => {});
-              }
-            }}
-          >
-            {enabled ? (
-              <Volume2 size={17} aria-hidden="true" />
-            ) : (
-              <VolumeX size={17} aria-hidden="true" />
-            )}
-            {enabled ? 'Effects on' : 'Effects off'}
-          </button>
-        </div>
-      </details>
-      <audio
-        ref={music}
-        src="/sounds/table-loop.wav"
-        preload="none"
-        loop
-        onPlay={() => setMusicOn(true)}
-        onPause={() => setMusicOn(false)}
-      />
+      <audio ref={music} src="/sounds/table-loop.wav" preload="none" loop />
       <audio ref={move} src="/sounds/move.wav" preload="none" />
       <audio ref={alert} src="/sounds/turn.wav" preload="none" />
     </div>
