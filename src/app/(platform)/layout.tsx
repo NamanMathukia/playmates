@@ -1,3 +1,4 @@
+import { FriendsButton, FriendsProvider } from '@/components/friends/friends';
 import { SessionRenewal } from '@/components/identity/session-renewal';
 import { Footer, Header } from '@/components/layout/shell';
 import { Account } from '@/components/ui/controls';
@@ -9,9 +10,10 @@ export default async function Platform({
 }) {
   const user = await identity();
   const account = user ? await profile(user.id) : null;
-  return (
+  const content = (
     <>
       <Header
+        friends={user && <FriendsButton />}
         account={
           account && (
             <Account name={account.username} style={account.avatar_style} />
@@ -24,5 +26,10 @@ export default async function Platform({
       </main>
       <Footer />
     </>
+  );
+  return user ? (
+    <FriendsProvider key={user.id}>{content}</FriendsProvider>
+  ) : (
+    content
   );
 }

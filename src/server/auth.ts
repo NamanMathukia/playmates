@@ -13,8 +13,6 @@ import { appOrigin, database } from '@/lib/supabase/server';
 export const hashSecret = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 export const newSessionToken = () => randomBytes(32).toString('base64url');
-export const newRecoveryKey = () =>
-  'pm_' + randomBytes(24).toString('base64url');
 function cookieOptions() {
   return {
     httpOnly: true,

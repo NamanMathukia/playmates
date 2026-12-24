@@ -21,23 +21,21 @@ export const usernameSchema = z
         'root',
       ].includes(value.toLowerCase()),
   );
-export const recoverySchema = z
-  .string()
-  .trim()
-  .regex(/^pm_[A-Za-z0-9_-]{32}$/);
+export const passwordSchema = z.string().min(12).max(128);
 export const sessionTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const sessionCookie = 'playmates_player';
 export const sessionDays = 365;
 export const createPlayerInput = z.strictObject({
   username: usernameSchema,
   avatar: z.enum(avatars),
+  password: passwordSchema,
 });
-export const recoverPlayerInput = z.strictObject({
+export const loginPlayerInput = z.strictObject({
   username: z
     .string()
     .trim()
     .regex(/^[A-Za-z0-9_]{3,20}$/),
-  recoveryKey: recoverySchema,
+  password: z.string().min(1).max(128),
   revokeOthers: z.boolean().default(false),
 });
 export function usernameSuggestions(name: string, seed: number) {

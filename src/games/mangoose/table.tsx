@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@/components/ui/controls';
@@ -98,15 +99,15 @@ function Table({
   const canCall = s.phase === 'play' && s.window && s.window.seat !== ownSeat;
   return (
     <div className="panch mangoose">
-      <header>
-        <div>
-          <h2>Mangoose · Round {s.round}</h2>
-        </div>
-        <details>
-          <summary>How to play</summary>
-          <MangooseRules />
-        </details>
-      </header>
+      <TableHeader
+        title="Mangoose"
+        context={<>Round {s.round}</>}
+        rules={
+          <>
+            <MangooseRules />
+          </>
+        }
+      />
       <p role="status">
         {s.phase === 'intro'
           ? name(s.starter) + ' starts the round'

@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/controls';
 import type { ViewProps } from '../session-views';
@@ -121,19 +122,20 @@ export function TeenPattiTable({
   );
   return (
     <div className="panch teen-table">
-      <header>
-        <div>
-          <h2>{mode.name}</h2>
-          <p>
-            Round {s.round} of {s.cfg.rounds}
-          </p>
-        </div>
-        {s.deadline !== null && <Clock deadline={s.deadline} />}
-      </header>
-      <details>
-        <summary>Rules and variations</summary>
-        <TeenPattiRules />
-      </details>
+      <TableHeader
+        title="Teen Patti"
+        context={
+          <>
+            {mode.name} · Round {s.round} of {s.cfg.rounds}
+          </>
+        }
+        rules={
+          <>
+            <TeenPattiRules />
+          </>
+        }
+        tools={<>{s.deadline !== null && <Clock deadline={s.deadline} />}</>}
+      />
       <div className="panch-seats teen-seats" aria-label="Players">
         {order.map((i) => {
           const p = s.seats[i];

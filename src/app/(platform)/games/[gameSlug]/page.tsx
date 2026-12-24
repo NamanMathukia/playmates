@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, ArrowLeft, Users, DoorOpen, Plus } from 'lucide-react';
-import { requireUser } from '@/server/auth';
+import { BeginnerGuide } from '@/games/beginner-guide';
 import { getGame } from '@/server/games';
 import { availabilityName, categoryName } from '@/games/catalogue';
 import { MangooseRules } from '@/games/mangoose/help';
@@ -15,7 +15,6 @@ export default async function Details({
   params: Promise<{ gameSlug: string }>;
 }) {
   const { gameSlug } = await params;
-  await requireUser('/games/' + gameSlug);
   const game = getGame(gameSlug);
   if (!game) notFound();
   return (
@@ -41,6 +40,11 @@ export default async function Details({
             </span>
             <span>{categoryName(game.category)}</span>
             {game.duration && <span>{game.duration}</span>}
+            {game.rules && (
+              <a className="text-link" href="#how-to-play">
+                How to play
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -86,22 +90,20 @@ export default async function Details({
         </div>
       )}
       {game.rules && (
-        <section className="subsection">
+        <section className="subsection" id="how-to-play">
           <h2>How to play</h2>
-          {game.slug === 'mangoose' ? (
-            <MangooseRules />
-          ) : game.slug === 'rummy' ? (
-            <RummyRules />
-          ) : game.slug === 'poker' ? (
-            <>
-              <PokerRules />
-              <PokerTutorial />
-            </>
-          ) : game.slug === 'teen-patti' ? (
-            <TeenPattiRules />
-          ) : (
-            <p className="lede">{game.rules}</p>
+          <BeginnerGuide slug={game.slug} />
+          {['mangoose', 'rummy', 'poker', 'teen-patti'].includes(game.slug) && (
+            <details className="form-panel">
+              <summary>Full rules and special cases</summary>
+              {game.slug === 'mangoose' && <MangooseRules />}
+              {game.slug === 'rummy' && <RummyRules />}
+              {game.slug === 'poker' && <PokerRules />}
+              {game.slug === 'teen-patti' && <TeenPattiRules />}
+            </details>
           )}
+          {game.slug === 'poker' && <PokerTutorial />}
+          {game.availability === 'development' && <p>{game.rules}</p>}
         </section>
       )}
     </div>

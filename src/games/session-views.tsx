@@ -1,14 +1,7 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
-import { PokerTable } from './poker/table';
-import { TeenPattiTable } from './teen-patti/table';
-import { RummyTable } from './rummy/table';
-import { MangooseTable } from './mangoose/table';
-import { BluffTable } from './bluff/table';
-import { MendikotTable } from './mendikot/table';
-import { SattiTable } from './satti-atthi/table';
-import { PanchTable } from './do-teen-panch/table';
-import type { ComponentType } from 'react';
+import dynamic from 'next/dynamic';
+import { memo, type ComponentType } from 'react';
 import { Plus } from 'lucide-react';
 import { z } from 'zod';
 
@@ -82,12 +75,52 @@ function CounterView({ publicState, privateState, busy, submit }: ViewProps) {
 export const sessionViews: Readonly<Record<string, ComponentType<ViewProps>>> =
   {
     'multiplayer-test': CounterView,
-    'do-teen-panch': PanchTable,
-    'satti-atthi': SattiTable,
-    mendikot: MendikotTable,
-    bluff: BluffTable,
-    mangoose: MangooseTable,
-    rummy: RummyTable,
-    'teen-patti': TeenPattiTable,
-    poker: PokerTable,
+    'do-teen-panch': dynamic(() =>
+      import('./do-teen-panch/table').then((module) => module.PanchTable),
+    ),
+    'satti-atthi': dynamic(() =>
+      import('./satti-atthi/table').then((module) => module.SattiTable),
+    ),
+    mendikot: dynamic(() =>
+      import('./mendikot/table').then((module) => module.MendikotTable),
+    ),
+    bluff: dynamic(() =>
+      import('./bluff/table').then((module) => module.BluffTable),
+    ),
+    mangoose: dynamic(() =>
+      import('./mangoose/table').then((module) => module.MangooseTable),
+    ),
+    rummy: dynamic(() =>
+      import('./rummy/table').then((module) => module.RummyTable),
+    ),
+    'teen-patti': dynamic(() =>
+      import('./teen-patti/table').then((module) => module.TeenPattiTable),
+    ),
+    poker: dynamic(() =>
+      import('./poker/table').then((module) => module.PokerTable),
+    ),
   };
+
+export const SessionTable = memo(
+  function SessionTable({ slug, ...props }: ViewProps & { slug: string }) {
+    const View = sessionViews[slug];
+    return View ? (
+      <View {...props} />
+    ) : (
+      <p role="alert">The game view is unavailable.</p>
+    );
+  },
+  (before, after) =>
+    before.slug === after.slug &&
+    before.viewer === after.viewer &&
+    before.sessionId === after.sessionId &&
+    before.host === after.host &&
+    before.roomCode === after.roomCode &&
+    before.publicState === after.publicState &&
+    before.privateState === after.privateState &&
+    before.onLobby === after.onLobby &&
+    before.onLeave === after.onLeave &&
+    before.submit === after.submit &&
+    before.busy === after.busy &&
+    JSON.stringify(before.players) === JSON.stringify(after.players),
+);

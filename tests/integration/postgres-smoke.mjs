@@ -1215,3 +1215,106 @@ assert.equal(
 console.log(
   'Poker smoke passed: authenticated spectators, private cards, replay-safe stats, and safe boundary replacement.',
 );
+
+const socialCode = '6FRNDS2A';
+const social = (actor, op, peer = null, username = null, code = null) =>
+  JSON.parse(
+    query(
+      `set role service_role; select friend_command('${actor}','${op}',${peer ? "'" + peer + "'" : 'null'},${username ? "'" + username + "'" : 'null'},${code ? "'" + code + "'" : 'null'},false)`,
+    )
+      .split('\n')
+      .at(-1),
+  );
+const socialSnapshot = (actor) =>
+  JSON.parse(
+    query(`set role service_role; select friend_snapshot('${actor}')`)
+      .split('\n')
+      .at(-1),
+  );
+const socialUsername = query(`select username from profiles where id='${b}'`);
+assert.equal(social(a, 'request', null, socialUsername).code, 'OK');
+assert.equal(social(a, 'request', null, socialUsername).code, 'OK');
+assert.equal(socialSnapshot(b).people.filter((p) => p.id === a).length, 1);
+assert.equal(
+  socialSnapshot(b).people.find((p) => p.id === a).status,
+  'received',
+);
+assert.equal(social(a, 'accept', b).code, 'ACCESS_DENIED');
+assert.equal(social(b, 'accept', a).code, 'OK');
+assert.equal(socialSnapshot(a).people.find((p) => p.id === b).status, 'friend');
+assert.equal(
+  JSON.parse(
+    query(
+      `select room_create('${a}','rummy','${socialCode}','Friends smoke',2,'{"rounds":1,"seconds":30}',gen_random_uuid(),false)`,
+    ),
+  ).code,
+  'CREATED',
+);
+assert.equal(social(a, 'invite', host, null, socialCode).code, 'ACCESS_DENIED');
+assert.equal(social(a, 'invite', b, null, socialCode).code, 'OK');
+assert.equal(social(a, 'invite', b, null, socialCode).code, 'OK');
+const socialInvites = socialSnapshot(b).invites;
+assert.equal(socialInvites.length, 1);
+assert.equal(
+  social(a, 'join_invite', socialInvites[0].id).code,
+  'INVALID_INVITE',
+);
+const invited = social(b, 'join_invite', socialInvites[0].id);
+assert.equal(invited.code, 'JOINED');
+assert.equal(invited.roomCode, socialCode);
+assert.equal(socialSnapshot(b).invites.length, 0);
+assert.equal(social(b, 'remove', a).code, 'OK');
+assert.equal(
+  socialSnapshot(a).people.some((p) => p.id === b),
+  false,
+);
+console.log(
+  'Friends smoke passed: request consent, private invites, duplicate protection, and normal room admission.',
+);
+
+const passwordToken = 'd'.repeat(64);
+const passwordHash = 'scrypt-v1:' + 'a'.repeat(32) + ':' + 'b'.repeat(64);
+const nextPasswordHash = 'scrypt-v1:' + 'c'.repeat(32) + ':' + 'e'.repeat(64);
+const passwordPlayer = query(
+  `select player_identity_create('PasswordSmoke','violet','${passwordHash}','${passwordToken}')`,
+);
+assert.ok(passwordPlayer);
+assert.equal(
+  query(
+    `select player_identity_recover('${passwordPlayer}','${passwordHash}','${'f'.repeat(64)}',false)`,
+  ),
+  't',
+);
+assert.equal(
+  query(
+    `select player_change_password('${passwordToken}','${nextPasswordHash}','${nextPasswordHash}')`,
+  ),
+  'f',
+);
+assert.equal(
+  query(
+    `select player_change_password('${passwordToken}','${passwordHash}','${nextPasswordHash}')`,
+  ),
+  't',
+);
+assert.equal(
+  query(
+    `select count(*) from player_sessions where player_id='${passwordPlayer}'`,
+  ),
+  '1',
+);
+assert.equal(
+  query(
+    `select player_identity_recover('${passwordPlayer}','${passwordHash}','${'f'.repeat(64)}',false)`,
+  ),
+  'f',
+);
+assert.equal(
+  query(
+    `select player_identity_recover('${passwordPlayer}','${nextPasswordHash}','${'f'.repeat(64)}',false)`,
+  ),
+  't',
+);
+console.log(
+  'Password smoke passed: versioned credential persistence, atomic changes, and session revocation.',
+);

@@ -41,40 +41,6 @@ export function AvatarPicker({
     </fieldset>
   );
 }
-export function RecoveryCard({ secret }: { secret: string }) {
-  const [status, setStatus] = useState('');
-  return (
-    <section className="form-stack" aria-label="Recovery key">
-      <h2>Save your recovery key</h2>
-      <p>
-        Use your username and this key to recover your player on another device
-        or after clearing browser data. Keep it private. If you lose both the
-        key and access to a signed-in browser, your identity can’t be recovered.
-      </p>
-      <input
-        aria-label="Recovery key"
-        value={secret}
-        readOnly
-        onFocus={(event) => event.target.select()}
-      />
-      <button
-        type="button"
-        className="button outline"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(secret);
-            setStatus('Recovery key copied.');
-          } catch {
-            setStatus('Select the recovery key to copy it manually.');
-          }
-        }}
-      >
-        Copy Recovery Key
-      </button>
-      <p role="status">{status}</p>
-    </section>
-  );
-}
 export function Onboarding({ next }: { next: string }) {
   const [recover, setRecover] = useState(false);
   const [name, setName] = useState('');
@@ -82,12 +48,11 @@ export function Onboarding({ next }: { next: string }) {
   const [available, setAvailable] = useState<Availability>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [key, setKey] = useState('');
   const parsed = usernameSchema.safeParse(name);
   const candidate = parsed.success ? parsed.data : null;
   const lookup = available?.name === candidate ? available : undefined;
   useEffect(() => {
-    if (recover || !candidate || key) return;
+    if (recover || !candidate) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -117,23 +82,14 @@ export function Onboarding({ next }: { next: string }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [candidate, recover, key]);
-  if (key)
-    return (
-      <>
-        <RecoveryCard secret={key} />
-        <a className="button primary" href={next}>
-          Continue to PlayMates
-        </a>
-      </>
-    );
+  }, [candidate, recover]);
   return (
     <>
-      <h1>{recover ? 'Recover your player' : 'Welcome to PlayMates'}</h1>
+      <h1>{recover ? 'Log in to PlayMates' : 'Welcome to PlayMates'}</h1>
       <p className="lede">
         {recover
-          ? 'Enter your username and recovery key.'
-          : 'Choose a unique username and start playing.'}
+          ? 'Enter your username and password.'
+          : 'Choose a username and a password to start playing.'}
       </p>
       <form
         className="form-stack"
@@ -144,22 +100,17 @@ export function Onboarding({ next }: { next: string }) {
           setError('');
           setBusy(true);
           try {
-            const result = await requestJson<{
-              code: string;
-              recoveryKey?: string;
-            }>('/api/players', {
-              operation: recover ? 'recover' : 'create',
+            const result = await requestJson<{ code: string }>('/api/players', {
+              operation: recover ? 'login' : 'create',
               input: recover
                 ? {
                     username: name,
-                    recoveryKey: form.get('recovery'),
+                    password: form.get('password'),
                     revokeOthers: form.get('revoke') === 'on',
                   }
-                : { username: name, avatar },
+                : { username: name, avatar, password: form.get('password') },
             });
-            if (result.code === 'CREATED' && result.recoveryKey)
-              setKey(result.recoveryKey);
-            else if (result.code === 'OK' || result.code === 'PLAYER_ACTIVE')
+            if (['CREATED', 'OK', 'PLAYER_ACTIVE'].includes(result.code))
               window.location.assign(next);
             else {
               setError(
@@ -167,8 +118,7 @@ export function Onboarding({ next }: { next: string }) {
                   {
                     USERNAME_TAKEN:
                       'That username is already taken. Choose another.',
-                    RECOVERY_INVALID:
-                      'Those recovery details could not be verified.',
+                    RECOVERY_INVALID: 'That username or password is incorrect.',
                     RATE_LIMITED: 'Too many attempts. Try again later.',
                     INVALID_INPUT: 'Check the information you entered.',
                   } as Record<string, string>
@@ -243,17 +193,30 @@ export function Onboarding({ next }: { next: string }) {
             <AvatarPicker value={avatar} onChange={setAvatar} />
           </>
         )}
+        <label htmlFor="player-password">Password</label>
+        <input
+          key={recover ? 'login' : 'new'}
+          id="player-password"
+          name="password"
+          type="password"
+          autoComplete={recover ? 'current-password' : 'new-password'}
+          minLength={recover ? undefined : 12}
+          maxLength={128}
+          required
+        />
+        {recover ? (
+          <p className="fineprint">
+            If you already have a saved PlayMates key, enter it here. You can
+            set a new password in your profile.
+          </p>
+        ) : (
+          <p className="fineprint">
+            Use 12–128 characters. Save your password so you can log in on
+            another device.
+          </p>
+        )}
         {recover && (
           <>
-            <label htmlFor="player-recovery">Recovery key</label>
-            <input
-              id="player-recovery"
-              name="recovery"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              required
-            />
             <label className="identity-checkbox">
               <input type="checkbox" name="revoke" /> Sign out all other devices
             </label>
@@ -272,11 +235,7 @@ export function Onboarding({ next }: { next: string }) {
               (!candidate || (lookup?.available === false && !lookup.error)))
           }
         >
-          {busy
-            ? 'Please wait…'
-            : recover
-              ? 'Recover Player'
-              : 'Continue to PlayMates'}
+          {busy ? 'Please wait…' : recover ? 'Log In' : 'Create Account'}
         </button>
       </form>
       <button
@@ -288,7 +247,7 @@ export function Onboarding({ next }: { next: string }) {
           setError('');
         }}
       >
-        {recover ? 'Create a new player' : 'Recover Existing Identity'}
+        {recover ? 'Create an account' : 'Already have an account? Log in'}
       </button>
     </>
   );

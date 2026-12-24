@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useState } from 'react';
 import { ranks, suits, type Suit } from '@/engines/card-engine/cards';
 import { Avatar } from '@/components/ui/controls';
@@ -94,33 +95,34 @@ export function MendikotTable({
           '. Kot remains unchanged.');
   return (
     <div className="panch mendikot-table">
-      <header>
-        <div>
-          <h2>Round {s.round}</h2>
-          <p>
-            {s.mode === 'open' ? 'Open Trump' : 'Cut Trump'} · Dealer:{' '}
-            {seatName(s.dealer)}
-          </p>
-        </div>
-        <details>
-          <summary>How to play</summary>
-          <p>
-            Seats alternate between teams. Follow the led suit if you can. If
-            you cannot follow suit, you may discard or trump.
-          </p>
-          <p>
-            In Open Trump, the designated player chooses the suit after the
-            deal. In Cut Trump, the first off-suit play establishes trump
-            immediately.
-          </p>
-          <p>
-            All four tens end the round with Mendikot. Otherwise the team with
-            more tens wins, or more tricks if the tens are split evenly. A
-            Mendikot clears one of your team’s outstanding Kot penalties or adds
-            one to the opposing team.
-          </p>
-        </details>
-      </header>
+      <TableHeader
+        title="Mendikot"
+        context={
+          <>
+            Round {s.round} · {s.mode === 'open' ? 'Open Trump' : 'Cut Trump'} ·
+            Dealer {seatName(s.dealer)}
+          </>
+        }
+        rules={
+          <>
+            <p>
+              Seats alternate between teams. Follow the led suit if you can. If
+              you cannot follow suit, you may discard or trump.
+            </p>
+            <p>
+              In Open Trump, the designated player chooses the suit after the
+              deal. In Cut Trump, the first off-suit play establishes trump
+              immediately.
+            </p>
+            <p>
+              All four tens end the round with Mendikot. Otherwise the team with
+              more tens wins, or more tricks if the tens are split evenly. A
+              Mendikot clears one of your team’s outstanding Kot penalties or
+              adds one to the opposing team.
+            </p>
+          </>
+        }
+      />
       <div className="panch-seats" aria-label="Seats">
         {Array.from({ length: s.counts.length }, (_, index) => {
           const p = players.find((p) => p.seat === index + 1);

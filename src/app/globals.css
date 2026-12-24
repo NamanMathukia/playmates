@@ -1305,3 +1305,111 @@ progress {
 .room-emoji-tray button:disabled {
   opacity: 0.65;
 }
+
+.panch > .table-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 14px;
+}
+.table-heading h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.table-heading-context {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: #d6c8e7;
+}
+.table-heading-context p {
+  margin: 0;
+}
+.table-rules {
+  display: contents;
+}
+.table-rules > summary {
+  grid-column: 2;
+  grid-row: 1;
+  list-style: none;
+}
+.table-rules > summary::-webkit-details-marker {
+  display: none;
+}
+.table-rules-content {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  padding: 12px 16px;
+  border: 1px solid #594a6a;
+  border-radius: 12px;
+  background: #211a30;
+}
+.game-surface .panch :is(button.button, summary.button) {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.game-surface .panch .actions {
+  gap: 8px;
+}
+.game-surface .panch :is(.panch-felt, .poker-felt) {
+  border-radius: 22px;
+}
+
+.game-surface .panch :is(.panch-seats, .poker-seats) {
+  gap: 8px;
+}
+.game-surface .panch :is(.panch-seats, .poker-seats) > div {
+  min-width: 0;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.game-surface .panch :is(button.button, summary.button):focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+.friend-dialog {
+  width: min(550px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  color: var(--text);
+}
+.friend-dialog::backdrop {
+  background: #100b1bc9;
+}
+.friend-dialog .section-top {
+  align-items: center;
+}
+.friend-rows {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.friend-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #554363;
+  overflow-wrap: anywhere;
+}
+.friend-rows small {
+  display: block;
+}
+.friend-invite-popup {
+  position: fixed;
+  z-index: 30;
+  inset-inline-end: 12px;
+  top: max(72px, env(safe-area-inset-top));
+  width: min(340px, calc(100% - 24px));
+  padding: 14px;
+  box-shadow: 0 8px 30px #0008;
+}
+.friend-invite-popup p {
+  margin-top: 0;
+}

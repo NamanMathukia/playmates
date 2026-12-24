@@ -1,17 +1,13 @@
 import 'server-only';
-import { randomInt, timingSafeEqual } from 'node:crypto';
+import { hashPassword, verifyPassword } from './passwords';
+import { randomInt } from 'node:crypto';
 import { database } from '@/lib/supabase/server';
 import {
   usernameSuggestions,
   type createPlayerInput,
-  type recoverPlayerInput,
+  type loginPlayerInput,
 } from '@/core/player/identity';
-import {
-  hashSecret,
-  newRecoveryKey,
-  newSessionToken,
-  writeSession,
-} from './auth';
+import { hashSecret, newSessionToken, writeSession } from './auth';
 import type { z } from 'zod';
 
 export async function identityRate(
@@ -51,38 +47,32 @@ export async function availability(name: string) {
   };
 }
 export async function createPlayer(input: z.infer<typeof createPlayerInput>) {
-  const recoveryKey = newRecoveryKey(),
-    token = newSessionToken();
+  const token = newSessionToken();
   const { data, error } = await database().rpc('player_identity_create', {
     p_name: input.username,
     p_avatar: input.avatar,
-    p_recovery: hashSecret(recoveryKey),
+    p_recovery: await hashPassword(input.password),
     p_token: hashSecret(token),
   });
   if (error) throw new Error('Player creation failed');
   if (!data) return { code: 'USERNAME_TAKEN' };
   await writeSession(token);
-  return { code: 'CREATED', recoveryKey };
+  return { code: 'CREATED' };
 }
-export async function recoverPlayer(input: z.infer<typeof recoverPlayerInput>) {
+export async function loginPlayer(input: z.infer<typeof loginPlayerInput>) {
   const { data, error } = await database().rpc('player_recovery_lookup', {
     p_name: input.username,
   });
   if (error) throw new Error('Player recovery unavailable');
   const player = data as { id: string; hash: string | null } | null;
-  const candidate = hashSecret(input.recoveryKey);
-  const expected = player?.hash ?? '0'.repeat(64);
-  const matches = timingSafeEqual(
-    Buffer.from(expected, 'hex'),
-    Buffer.from(candidate, 'hex'),
-  );
+  const matches = await verifyPassword(input.password, player?.hash ?? null);
   if (!matches || !player?.hash) return { code: 'RECOVERY_INVALID' };
   const token = newSessionToken();
   const { data: ok, error: failed } = await database().rpc(
     'player_identity_recover',
     {
       p_player: player.id,
-      p_recovery: candidate,
+      p_recovery: player.hash,
       p_token: hashSecret(token),
       p_revoke: input.revokeOthers,
     },

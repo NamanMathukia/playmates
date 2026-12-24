@@ -88,9 +88,27 @@ export function useRoom(initial: Snapshot) {
               next.reaction.until !== previous.reaction?.until
             )
               setReaction(next.reaction);
-            latest.current = next;
-            setRoom(next);
-            setNow(Date.now());
+            const session =
+              next.session?.id === previous.session?.id &&
+              next.session?.version === previous.session?.version &&
+              next.session?.updatedAt === previous.session?.updatedAt
+                ? previous.session
+                : next.session;
+            const players =
+              JSON.stringify(next.players) === JSON.stringify(previous.players)
+                ? previous.players
+                : next.players;
+            if (
+              next.revision !== previous.revision ||
+              session !== previous.session ||
+              players !== previous.players ||
+              next.reaction?.until !== previous.reaction?.until
+            ) {
+              const snapshot = { ...next, session, players };
+              latest.current = snapshot;
+              setRoom(snapshot);
+              setNow(Date.now());
+            }
           }
           setConnection('live');
         } while (dirty && !disposed && !stopped);

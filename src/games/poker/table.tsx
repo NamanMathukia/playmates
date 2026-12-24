@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/controls';
 import { requestJson } from '@/core/multiplayer/http-client';
@@ -303,24 +304,27 @@ export function PokerTable({
   }
   return (
     <div className="panch poker-table">
-      <header>
-        <div>
-          <h2>No-Limit Texas Hold’em</h2>
-          <p>
-            Hand {s.number} · {phases[s.phase]}
+      <TableHeader
+        title="Poker"
+        context={
+          <>
+            No-Limit Texas Hold’em · Hand {s.number} · {phases[s.phase]}
             {isSpectator ? ' · Spectating' : ''}
-          </p>
-        </div>
-        <div className="actions">
-          {s.deadline !== null && (
-            <Deadline key={s.deadline} until={s.deadline} />
-          )}
-        </div>
-      </header>
-      <details>
-        <summary>Rules and hand rankings</summary>
-        <PokerRules />
-      </details>
+          </>
+        }
+        rules={
+          <>
+            <PokerRules />
+          </>
+        }
+        tools={
+          <>
+            {s.deadline !== null && (
+              <Deadline key={s.deadline} until={s.deadline} />
+            )}
+          </>
+        }
+      />
       <div className="poker-seats" aria-label="Table seats">
         {order.map((i) => {
           const row = s.seats[i],

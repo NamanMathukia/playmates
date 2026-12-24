@@ -3,14 +3,14 @@ import { z } from 'zod';
 import { appOrigin } from '@/lib/supabase/server';
 import {
   createPlayerInput,
-  recoverPlayerInput,
+  loginPlayerInput,
   usernameSchema,
 } from '@/core/player/identity';
 import {
   availability,
   createPlayer,
   identityRate,
-  recoverPlayer,
+  loginPlayer,
 } from '@/server/player-identity';
 import { identity } from '@/server/auth';
 import { body, respond } from '@/server/http';
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     if (await identity()) return respond({ code: 'PLAYER_ACTIVE' });
     const value = z
       .strictObject({
-        operation: z.enum(['create', 'recover']),
+        operation: z.enum(['create', 'login']),
         input: z.unknown(),
       })
       .parse(await body(request));
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     }
     if (!(await identityRate(request, 'recover', 18, 900)))
       return respond({ code: 'RATE_LIMITED' });
-    const input = recoverPlayerInput.safeParse(value.input);
+    const input = loginPlayerInput.safeParse(value.input);
     if (!input.success) return respond({ code: 'RECOVERY_INVALID' });
     if (
       !(await identityRate(
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       ))
     )
       return respond({ code: 'RATE_LIMITED' });
-    return respond(await recoverPlayer(input.data));
+    return respond(await loginPlayer(input.data));
   } catch (error) {
     return failure(error);
   }

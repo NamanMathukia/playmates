@@ -8,7 +8,7 @@ export default function Privacy() {
       <p>
         PlayMates stores your username, avatar choice, and account creation
         date. Our session and recovery systems store hashes of your browser
-        token and recovery key.
+        token and password.
       </p>
       <h2>Your rooms</h2>
       <p>

@@ -11,7 +11,13 @@ export function Brand() {
     </Link>
   );
 }
-export function Header({ account }: { account?: React.ReactNode }) {
+export function Header({
+  account,
+  friends,
+}: {
+  account?: React.ReactNode;
+  friends?: React.ReactNode;
+}) {
   return (
     <header className="site-header">
       <div className="wrap nav">
@@ -22,6 +28,7 @@ export function Header({ account }: { account?: React.ReactNode }) {
           <Link href="/#how">How It Works</Link>
         </nav>
         <div className="nav-actions">
+          {friends}
           {account ?? (
             <Link className="button outline compact" href="/login">
               Choose a username

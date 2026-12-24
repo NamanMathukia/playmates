@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { Bot, Check } from 'lucide-react';
 import type { Difficulty } from '@/core/bots/config';
 import Link from 'next/link';
@@ -55,7 +56,6 @@ export function PanchTable({
   const [clock, setClock] = useState(Date.now);
   const [fullscreen, setFullscreen] = useState(false);
   const reduced = useReducedMotion();
-  const dialog = useRef<HTMLDialogElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const picked = selection.startsWith(
     s.round + ':' + s.phase + ':' + s.count + ':',
@@ -123,45 +123,39 @@ export function PanchTable({
   const final = s.phase === 'complete' || s.phase === 'abandoned';
   return (
     <div className="panch" ref={surface}>
-      <header>
-        <div>
-          <p className="eyebrow">DO TEEN PANCH · 2–3–5</p>
-          <h2>Round {s.round}</h2>
-        </div>
-        <div className="actions">
-          <button
-            className="button outline compact"
-            onClick={() => dialog.current?.showModal()}
-          >
-            Rules
-          </button>
-          {fullscreen && (
-            <button
-              className="button outline compact"
-              onClick={() => {
-                void (
-                  document.fullscreenElement
-                    ? document.exitFullscreen()
-                    : surface.current?.requestFullscreen()
-                )?.catch(() => {});
-              }}
-            >
-              Fullscreen
-            </button>
-          )}
-        </div>
-      </header>
-      <dialog ref={dialog} className="form-panel">
-        <h2>How to play</h2>
-        <ol>
-          {rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ol>
-        <form method="dialog">
-          <button className="button primary">Close Rules</button>
-        </form>
-      </dialog>
+      <TableHeader
+        title="Do Teen Panch"
+        context={<>Round {s.round}</>}
+        rules={
+          <>
+            {' '}
+            <ol>
+              {rules.map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ol>
+          </>
+        }
+        tools={
+          <>
+            {' '}
+            {fullscreen && (
+              <button
+                className="button outline compact"
+                onClick={() => {
+                  void (
+                    document.fullscreenElement
+                      ? document.exitFullscreen()
+                      : surface.current?.requestFullscreen()
+                  )?.catch(() => {});
+                }}
+              >
+                Fullscreen
+              </button>
+            )}
+          </>
+        }
+      />
       <div className="panch-seats">
         {s.players.map((p) => (
           <div

@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/controls';
 import type { ViewProps } from '../session-views';
@@ -79,19 +80,20 @@ export function RummyTable({
   const result = s.result;
   return (
     <div className="panch rummy-table">
-      <header>
-        <div>
-          <h2>
-            Rummy · Round {s.round}
-            {s.roundLimit ? ' / ' + s.roundLimit : ''}
-          </h2>
-          <p>13-card Indian Points Rummy · Dealer: {name(s.dealer)}</p>
-        </div>
-        <details>
-          <summary>Rules</summary>
-          <RummyRules />
-        </details>
-      </header>
+      <TableHeader
+        title="Rummy"
+        context={
+          <>
+            Round {s.round}
+            {s.roundLimit ? ' / ' + s.roundLimit : ''} · Dealer {name(s.dealer)}
+          </>
+        }
+        rules={
+          <>
+            <RummyRules />
+          </>
+        }
+      />
       <div className="panch-seats rummy-seats" aria-label="Players">
         {s.counts.map((count, seat) => {
           const p = players.find((p) => p.seat === seat + 1);

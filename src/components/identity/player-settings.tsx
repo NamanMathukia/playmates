@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { avatars, type AvatarStyle } from '@/core/player/identity';
 import { requestJson } from '@/core/multiplayer/http-client';
-import { AvatarPicker, RecoveryCard } from './onboarding';
+import { AvatarPicker } from './onboarding';
 import { signOut } from '@/server/auth-actions';
 
 export function PlayerSettings({ initialAvatar }: { initialAvatar: string }) {
@@ -12,21 +12,23 @@ export function PlayerSettings({ initialAvatar }: { initialAvatar: string }) {
   const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [secret, setSecret] = useState('');
   async function update(input: unknown, message: string) {
     if (busy) return;
     setBusy(true);
     setMessage('');
     try {
-      const result = await requestJson<{ code: string; recoveryKey?: string }>(
+      const result = await requestJson<{ code: string }>(
         '/api/players/me',
         input,
       );
       if (result.code !== 'OK') {
-        setMessage('Settings could not be updated.');
+        setMessage(
+          result.code === 'RECOVERY_INVALID'
+            ? 'The current password is incorrect.'
+            : 'Settings could not be updated.',
+        );
         return;
       }
-      if (result.recoveryKey) setSecret(result.recoveryKey);
       setConfirmed(false);
       setMessage(message);
     } catch {
@@ -53,26 +55,69 @@ export function PlayerSettings({ initialAvatar }: { initialAvatar: string }) {
         disabled={busy}
         onClick={() => setConfirmed(!confirmed)}
       >
-        Regenerate Recovery Key
+        Change Password
       </button>
       {confirmed && (
-        <div>
-          <p>Generating a new key invalidates your previous recovery key.</p>
-          <button
-            className="button primary"
-            disabled={busy}
-            onClick={() =>
-              void update(
-                { operation: 'regenerate', confirmed: true },
-                'New recovery key generated.',
-              )
+        <form
+          className="form-stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            const password = fields.get('password');
+            if (password !== fields.get('confirm')) {
+              setMessage('The new passwords do not match.');
+              return;
             }
-          >
-            Confirm New Key
+            void update(
+              {
+                operation: 'password',
+                current: fields.get('current'),
+                password,
+              },
+              'Password saved. Other devices were signed out.',
+            );
+          }}
+        >
+          <label>
+            Current password{' '}
+            <input
+              name="current"
+              type="password"
+              autoComplete="current-password"
+              maxLength={128}
+            />
+          </label>
+          <p className="fineprint">
+            Use your saved key if you still sign in with one. Leave this field
+            blank only if your account never had a password or key.
+          </p>
+          <label>
+            New password{' '}
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={128}
+              required
+            />
+          </label>
+          <label>
+            Confirm new password{' '}
+            <input
+              name="confirm"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={128}
+              required
+            />
+          </label>
+          <button className="button primary" disabled={busy}>
+            Save Password
           </button>
-        </div>
+        </form>
       )}
-      {secret && <RecoveryCard secret={secret} />}
       <button
         className="button outline"
         disabled={busy}
@@ -91,7 +136,7 @@ export function PlayerSettings({ initialAvatar }: { initialAvatar: string }) {
         onSubmit={(event) => {
           if (
             !window.confirm(
-              'Sign out of this browser? You’ll need your recovery key if you have no other signed-in device.',
+              'Sign out of this browser? You’ll need your password if you have no other signed-in device.',
             )
           )
             event.preventDefault();

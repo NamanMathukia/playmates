@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@/components/ui/controls';
@@ -185,27 +186,30 @@ export function SattiTable({
 
   return (
     <div className="panch satti">
-      <header>
-        <h2>Round {s.round}</h2>
-        <details>
-          <summary>Rules</summary>
-          <p>
-            Target 8 chooses trump from five private cards and leads. Follow
-            suit using your hand or visible table cards. Play trump if you can’t
-            follow suit. The 7♥ and 7♠ are the highest trumps, in that order.
-          </p>
-          <p>
-            Covered cards become available after the trick ends. In later
-            rounds, surplus earns blind exchanges. Select an opponent’s private
-            or covered position and return an eligible card. Each card takes the
-            other’s exact position.
-          </p>
-          <p>
-            A round lasts 15 tricks. Tricks won minus target adds to your match
-            score. Both players must agree to continue.
-          </p>
-        </details>
-      </header>
+      <TableHeader
+        title="Satti Atthi"
+        context={<>Round {s.round}</>}
+        rules={
+          <>
+            <p>
+              Target 8 chooses trump from five private cards and leads. Follow
+              suit using your hand or visible table cards. Play trump if you
+              can’t follow suit. The 7♥ and 7♠ are the highest trumps, in that
+              order.
+            </p>
+            <p>
+              Covered cards become available after the trick ends. In later
+              rounds, surplus earns blind exchanges. Select an opponent’s
+              private or covered position and return an eligible card. Each card
+              takes the other’s exact position.
+            </p>
+            <p>
+              A round lasts 15 tricks. Tricks won minus target adds to your
+              match score. Both players must agree to continue.
+            </p>
+          </>
+        }
+      />
       <div className="panch-seats">
         {s.players.map((p) => {
           const seat = players.find((x) => x.id === p.id);

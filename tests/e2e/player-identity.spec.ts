@@ -5,12 +5,13 @@ import { testClients, testDatabase } from '../helpers/supabase';
 
 test.skip(!testDatabase, 'Requires an isolated local Supabase stack.');
 
-test('a username survives reload and can be recovered in another browser', async ({
+test('a username survives reload and can log in in another browser', async ({
   browser,
   page,
   context,
 }) => {
   const username = 'mate_' + randomUUID().slice(0, 12).replace('-', '');
+  const password = randomUUID();
   const other = await browser.newContext();
   try {
     await page.goto('/login?next=%2Fprofile');
@@ -18,14 +19,8 @@ test('a username survives reload and can be recovered in another browser', async
     await expect(
       page.getByText('Username available', { exact: true }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Continue to PlayMates' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Save your recovery key' }),
-    ).toBeVisible();
-    const key = await page
-      .getByRole('textbox', { name: 'Recovery key' })
-      .inputValue();
-    await page.getByRole('link', { name: 'Continue to PlayMates' }).click();
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Create Account' }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await page.reload();
     await expect(page).toHaveURL(/\/profile$/);
@@ -43,12 +38,12 @@ test('a username survives reload and can be recovered in another browser', async
     const recovery = await other.newPage();
     await recovery.goto('/login?next=%2Fprofile');
     await recovery
-      .getByRole('button', { name: 'Recover Existing Identity' })
+      .getByRole('button', { name: 'Already have an account? Log in' })
       .click();
     await recovery.getByLabel('Username').fill(username.toUpperCase());
-    await recovery.getByLabel('Recovery key').fill(key);
+    await recovery.getByLabel('Password', { exact: true }).fill(password);
     await recovery.getByLabel('Sign out all other devices').check();
-    await recovery.getByRole('button', { name: 'Recover Player' }).click();
+    await recovery.getByRole('button', { name: 'Log In', exact: true }).click();
     await expect(recovery).toHaveURL(/\/profile$/);
     await expect(
       recovery.getByRole('heading', { name: username }),

@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { FriendsButton } from '@/components/friends/friends';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -33,7 +34,7 @@ import { botSettings } from '@/core/bots/config';
 import { AddBot, ManageBot } from './bot-controls';
 import { TableFeedback } from './table-feedback';
 import { SeatReplacement } from './seat-replacement';
-import { sessionViews } from '@/games/session-views';
+import { SessionTable } from '@/games/session-views';
 
 export function LiveRoom({
   initial,
@@ -66,41 +67,44 @@ export function LiveRoom({
     if ((view === 'lobby') === (room.status === 'playing'))
       router.replace(base + (room.status === 'playing' ? '/play' : '/lobby'));
   }, [base, room.status, router, view]);
-  async function command(input: Command) {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(input.op);
-    setError('');
-    try {
-      const response = await requestJson<{ code: string }>(
-        '/api/rooms/' + room.roomCode,
-        input,
-      );
-      if (input.op === 'action' && response.code !== 'UNAVAILABLE')
-        action.current = null;
-      if (response.code === 'OK' && input.op === 'leave') {
-        router.replace('/games');
-        return;
+  const command = useCallback(
+    async (input: Command) => {
+      if (pending.current) return;
+      pending.current = true;
+      setBusy(input.op);
+      setError('');
+      try {
+        const response = await requestJson<{ code: string }>(
+          '/api/rooms/' + room.roomCode,
+          input,
+        );
+        if (input.op === 'action' && response.code !== 'UNAVAILABLE')
+          action.current = null;
+        if (response.code === 'OK' && input.op === 'leave') {
+          router.replace('/games');
+          return;
+        }
+        if (response.code === 'OK' && input.op === 'start') {
+          router.replace(base + '/play');
+          return;
+        }
+        if (response.code === 'OK' && input.op === 'end') {
+          router.replace(base + '/lobby');
+          return;
+        }
+        if (response.code !== 'OK') setError(messageFor(response.code));
+        if (response.code === 'OK' && input.op === 'bluff_invite')
+          setStatus('Replacement authorized. Share the room link.');
+        if (input.op !== 'react') refresh();
+      } catch {
+        setError(messageFor('UNAVAILABLE'));
+      } finally {
+        pending.current = false;
+        setBusy('');
       }
-      if (response.code === 'OK' && input.op === 'start') {
-        router.replace(base + '/play');
-        return;
-      }
-      if (response.code === 'OK' && input.op === 'end') {
-        router.replace(base + '/lobby');
-        return;
-      }
-      if (response.code !== 'OK') setError(messageFor(response.code));
-      if (response.code === 'OK' && input.op === 'bluff_invite')
-        setStatus('Replacement authorized. Share the room link.');
-      if (input.op !== 'react') refresh();
-    } catch {
-      setError(messageFor('UNAVAILABLE'));
-    } finally {
-      pending.current = false;
-      setBusy('');
-    }
-  }
+    },
+    [base, refresh, room.roomCode, router],
+  );
   async function copy() {
     try {
       await navigator.clipboard.writeText(invite);
@@ -126,9 +130,30 @@ export function LiveRoom({
         await copy();
     }
   }
+  const playing = view === 'play' ? room.session : null;
+  const sessionId = playing?.id;
+  const version = playing?.version;
+  const onLobby = useCallback(() => {
+    if (sessionId) void command({ op: 'end', sessionId });
+  }, [command, sessionId]);
+  const onLeave = useCallback(() => void command({ op: 'leave' }), [command]);
+  const submit = useCallback(
+    (payload: unknown) => {
+      if (!sessionId) return;
+      const key = JSON.stringify([version, payload]);
+      if (action.current?.sessionId !== sessionId || action.current.key !== key)
+        action.current = { sessionId, actionId: crypto.randomUUID(), key };
+      void command({
+        op: 'action',
+        sessionId,
+        actionId: action.current.actionId,
+        expectedVersion: hasCardBots(game.slug) ? version : undefined,
+        action: payload,
+      });
+    },
+    [command, game.slug, sessionId, version],
+  );
   if (issue) return <RoomIssue code={issue} roomCode={room.roomCode} />;
-  const playing = view === 'play' && room.session;
-  const GameView = sessionViews[game.slug];
 
   return (
     <div
@@ -182,53 +207,42 @@ export function LiveRoom({
                   room.players.find((player) => player.id === id)?.name
                 }
               />
-              {GameView ? (
-                <GameView
-                  viewer={room.me}
-                  sessionId={playing.id}
-                  host={host}
-                  roomCode={room.roomCode}
-                  onLobby={() =>
-                    void command({ op: 'end', sessionId: playing.id })
-                  }
-                  onLeave={() => void command({ op: 'leave' })}
-                  publicState={playing.publicState}
-                  privateState={playing.privateState}
-                  players={room.players.map((player) => ({
-                    ...player,
+              <SessionTable
+                slug={game.slug}
+                viewer={room.me}
+                sessionId={playing.id}
+                host={host}
+                roomCode={room.roomCode}
+                onLobby={onLobby}
+                onLeave={onLeave}
+                publicState={playing.publicState}
+                privateState={playing.privateState}
+                players={room.players.map(
+                  ({
+                    id,
+                    seat,
+                    name,
+                    avatar,
+                    avatarStyle,
+                    botDifficulty,
+                    lastSeen,
+                  }) => ({
+                    id,
+                    seat,
+                    name,
+                    avatar,
+                    avatarStyle,
+                    botDifficulty,
                     takeover:
                       hasCardBots(game.slug) &&
-                      !player.botDifficulty &&
-                      now - Date.parse(player.lastSeen) >=
-                        botSettings.takeoverMs,
-                    online: now - new Date(player.lastSeen).getTime() < 70000,
-                  }))}
-                  busy={Boolean(busy)}
-                  submit={(payload) => {
-                    const key = JSON.stringify([playing.version, payload]);
-                    if (
-                      action.current?.sessionId !== playing.id ||
-                      action.current.key !== key
-                    )
-                      action.current = {
-                        sessionId: playing.id,
-                        actionId: crypto.randomUUID(),
-                        key,
-                      };
-                    void command({
-                      op: 'action',
-                      sessionId: playing.id,
-                      actionId: action.current.actionId,
-                      expectedVersion: hasCardBots(game.slug)
-                        ? playing.version
-                        : undefined,
-                      action: payload,
-                    });
-                  }}
-                />
-              ) : (
-                <p role="alert">The game view is unavailable.</p>
-              )}
+                      !botDifficulty &&
+                      now - Date.parse(lastSeen) >= botSettings.takeoverMs,
+                    online: now - Date.parse(lastSeen) < 70000,
+                  }),
+                )}
+                busy={Boolean(busy)}
+                submit={submit}
+              />
               {game.slug === 'mendikot' &&
                 (playing.publicState as { phase?: string })?.phase ===
                   'vote' && (
@@ -449,6 +463,7 @@ export function LiveRoom({
         </div>
         <aside className="form-panel room-side">
           {!playing && <GameArt art={game.art} />}
+          {!playing && me && <FriendsButton roomCode={room.roomCode} />}
           <details open={!playing}>
             <summary>{playing ? 'Room options' : 'Invite your mates'}</summary>
             {host &&

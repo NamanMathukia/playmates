@@ -42,7 +42,7 @@ test('landing, navigation, and authentication entry at supported widths', async 
   await page.getByRole('link', { name: 'Start Playing' }).first().click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole('button', { name: 'Continue to PlayMates' }),
+    page.getByRole('button', { name: 'Create Account' }),
   ).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible();
 });

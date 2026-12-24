@@ -1,4 +1,5 @@
 'use client';
+import { TableHeader } from '../table-header';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ranks, suits } from '@/engines/card-engine/cards';
@@ -222,34 +223,35 @@ export function BluffTable({
   const outcome = s.phase === 'reveal' ? s.reveal : null;
   return (
     <div className="panch bluff-table">
-      <header>
-        <div>
-          <h2>Bluff · Game {s.games + (result ? 0 : 1)}</h2>
-          <p>
-            {s.decks} {s.decks === 1 ? 'deck' : 'decks'} · {s.seats.length}{' '}
-            seats
-          </p>
-        </div>
-        <details>
-          <summary>How to play</summary>
-          <p>
-            Start a fresh pile by declaring any rank. Play one or more cards
-            face down. Each later play declares the same rank until the pile
-            clears.
-          </p>
-          <p>
-            On your turn, play, pass, or challenge the latest declaration. The
-            challenger selects one face-down card from that declaration. The
-            selected rank decides who takes the entire pile. Then every card in
-            that declaration is shown. The pile is discarded after two full
-            rounds of passes. Playing cards resets the pass count.
-          </p>
-          <p>
-            Your last declaration must be resolved before you earn a place.
-            Continue until every seat is ranked.
-          </p>
-        </details>
-      </header>
+      <TableHeader
+        title="Bluff"
+        context={
+          <>
+            Game {s.games + (result ? 0 : 1)} · {s.decks}{' '}
+            {s.decks === 1 ? 'deck' : 'decks'} · {s.seats.length} seats
+          </>
+        }
+        rules={
+          <>
+            <p>
+              Start a fresh pile by declaring any rank. Play one or more cards
+              face down. Each later play declares the same rank until the pile
+              clears.
+            </p>
+            <p>
+              On your turn, play, pass, or challenge the latest declaration. The
+              challenger selects one face-down card from that declaration. The
+              selected rank decides who takes the entire pile. Then every card
+              in that declaration is shown. The pile is discarded after two full
+              rounds of passes. Playing cards resets the pass count.
+            </p>
+            <p>
+              Your last declaration must be resolved before you earn a place.
+              Continue until every seat is ranked.
+            </p>
+          </>
+        }
+      />
       <div className="panch-seats bluff-seats" aria-label="Players">
         {s.seats.map((seat, i) => {
           const p = players.find((p) => p.seat === i + 1);
