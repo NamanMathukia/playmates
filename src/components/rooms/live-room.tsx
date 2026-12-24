@@ -1,6 +1,13 @@
 'use client';
+import { RoomChat } from './room-chat';
 import { FriendsButton } from '@/components/friends/friends';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -35,6 +42,28 @@ import { AddBot, ManageBot } from './bot-controls';
 import { TableFeedback } from './table-feedback';
 import { SeatReplacement } from './seat-replacement';
 import { SessionTable } from '@/games/session-views';
+
+function RoomOptions({
+  playing,
+  children,
+}: {
+  playing: boolean;
+  children: ReactNode;
+}) {
+  return playing ? (
+    <details>
+      <summary>Room options</summary>
+      {children}
+    </details>
+  ) : (
+    <section aria-labelledby="room-invite-heading">
+      <h2 id="room-invite-heading" className="room-invite-heading">
+        <Users size={19} aria-hidden="true" /> Invite your mates
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 export function LiveRoom({
   initial,
@@ -80,7 +109,12 @@ export function LiveRoom({
         );
         if (input.op === 'action' && response.code !== 'UNAVAILABLE')
           action.current = null;
-        if (response.code === 'OK' && input.op === 'leave') {
+        if (
+          response.code === 'OK' &&
+          (input.op === 'leave' ||
+            (input.op === 'action' &&
+              (input.action as { type?: string } | null)?.type === 'end_game'))
+        ) {
           router.replace('/games');
           return;
         }
@@ -192,6 +226,7 @@ export function LiveRoom({
               Retry
             </button>
           )}
+          {playing && me && <RoomChat key={playing.id} code={room.roomCode} />}
         </div>
       </div>
       {error && (
@@ -476,9 +511,8 @@ export function LiveRoom({
         </div>
         <aside className="form-panel room-side">
           {!playing && <GameArt art={game.art} />}
-          {!playing && me && <FriendsButton roomCode={room.roomCode} />}
-          <details open={!playing}>
-            <summary>{playing ? 'Room options' : 'Invite your mates'}</summary>
+          <RoomOptions playing={Boolean(playing)}>
+            {!playing && me && <FriendsButton roomCode={room.roomCode} />}
             {host &&
               playing &&
               (hasSeatReplacement(game.slug) || game.slug === 'poker') && (
@@ -544,7 +578,7 @@ export function LiveRoom({
             >
               <LogOut size={17} /> Leave Room
             </button>
-          </details>
+          </RoomOptions>
         </aside>
       </div>
       {playing && (

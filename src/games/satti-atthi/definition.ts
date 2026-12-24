@@ -2,7 +2,6 @@ import { shuffled } from '@/core/bots/random';
 import { z } from 'zod';
 import {
   deck,
-  effectiveSuit,
   exchangeQueue,
   legalCards,
   returnCards,
@@ -84,23 +83,12 @@ const makePositions = (
 ) => cards.map((card, i) => ({ id: i + offset, card, status }));
 function playOptions(s: State, p: Player) {
   if (!s.trump) return [];
-  const trump = s.trump;
   const pool = holdings(p);
-  const lead = s.trick[0]?.card;
-  let legal = legalCards(
-    pool.map((x) => x.card),
-    lead,
-    trump,
+  const legal = legalCards(
+    pool.map((slot) => slot.card),
+    s.trick[0]?.card,
+    s.trump,
   );
-  if (
-    lead &&
-    !legal.some(
-      (card) => effectiveSuit(card, trump) === effectiveSuit(lead, trump),
-    )
-  ) {
-    const trumps = legal.filter((card) => effectiveSuit(card, trump) === trump);
-    if (trumps.length) legal = trumps;
-  }
   return pool.filter((x) => legal.includes(x.card)).map((x) => x.id);
 }
 function fetchOptions(p: Player) {
@@ -123,7 +111,7 @@ function returnOptions(
   const positions = pool
     .filter((x) => eligible.includes(x.card))
     .map((x) => x.id);
-  return positions.length ? positions : [null];
+  return [...positions, null];
 }
 function advanceExchange(s: State) {
   s.pending = null;

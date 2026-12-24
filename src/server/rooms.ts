@@ -1,4 +1,5 @@
 import 'server-only';
+import { botSettings } from '@/core/bots/config';
 import { hasCardBots, hasSeatReplacement } from '@/games/catalogue';
 import type { z } from 'zod';
 import { database } from '@/lib/supabase/server';
@@ -136,6 +137,15 @@ export async function roomCommand(actor: string, code: string, input: Command) {
   if (input.op === 'bot_tick') {
     const room = await getRoom(actor, code);
     if (!isSnapshot(room)) return room;
+    const requester = room.players.find(
+      (player) => player.id === room.me && !player.botDifficulty,
+    );
+    if (
+      !requester ||
+      room.spectator ||
+      Date.now() - Date.parse(requester.lastSeen) >= botSettings.takeoverMs
+    )
+      return failure('OK');
     const session = room.session;
     if (
       room.gameSlug === 'bluff' &&

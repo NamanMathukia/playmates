@@ -291,8 +291,12 @@ export function useRoom(initial: Snapshot) {
       void requestJson<{ code: string }>('/api/rooms/' + code, {
         op: 'bot_tick',
       })
-        .then(() => {
-          if (!stopped) refresh();
+        .then((response) => {
+          if (stopped) return;
+          if (terminalCodes.has(response.code)) {
+            stopped = true;
+            setIssue(response.code);
+          } else refresh();
         })
         .catch(() => {})
         .finally(() => {

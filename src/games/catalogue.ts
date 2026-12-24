@@ -81,7 +81,7 @@ export const catalogue: Game[] = [
     description:
       'A two-player trick-taking game with layered cards, rotating targets, and blind exchanges.',
     rules:
-      'The player with target 8 chooses trump and leads. Follow suit across hand and table, then play trump if you cannot follow suit. Covered cards turn face up after the trick. Score tricks minus target across as many rounds as both players agree to play.',
+      'The player with target 8 chooses trump and leads. Follow suit across hand and table, or play any available card if you cannot follow suit. Covered cards turn face up after the trick. Score tricks minus target across as many rounds as both players agree to play.',
   },
   {
     slug: 'bluff',

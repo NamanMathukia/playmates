@@ -121,7 +121,7 @@ describe('Satti Atthi', () => {
     ).toBeNull();
   });
 
-  test('follows effective suit across positions and enforces trump only from the playable pool', () => {
+  test('follows effective suit across positions and allows any playable card when void in the lead suit', () => {
     let s = dealt();
     place(s, 'b', 0, 'HEARTS_A');
     place(s, 'a', 5, 'HEARTS_8');
@@ -161,8 +161,10 @@ describe('Satti Atthi', () => {
     ).toBe(true);
     s = play(s, 0);
     expect(view(s).legal).toEqual(expect.arrayContaining([0, 5]));
-    for (const id of view(s).legal)
-      expect(effectiveSuit(position(s, 'a', id).card!, 'clubs')).toBe('clubs');
+    expect(view(s).legal).toHaveLength(10);
+    expect(view(s).legal).toContain(1);
+    expect(view(s).legal).not.toContain(10);
+    expect(play(s, 1).completed).toHaveLength(1);
     const played = play(s, 5);
     expect(played.active).toBe('a');
     expect(
@@ -248,7 +250,12 @@ describe('Satti Atthi', () => {
       expect(view(s).fetched).toBe('DIAMONDS_A');
       expect(view(s, owner).fetched).toBeNull();
       expect(JSON.stringify(game.publicState(s))).not.toContain('DIAMONDS_A');
-      for (const invalid of [null, 10])
+      expect(view(s).returns).toContain(null);
+      const returned = move(s, { type: 'return_card', position: null });
+      expect(position(returned, owner, source).card).toBe('DIAMONDS_A');
+      expect(position(returned, fetcher, destination).card).toBe('DIAMONDS_K');
+      expect(returned.queue).toHaveLength(queue - 1);
+      for (const invalid of [10])
         expect(
           game.apply(
             s,

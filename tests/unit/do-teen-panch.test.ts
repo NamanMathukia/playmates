@@ -106,7 +106,7 @@ describe('Do Teen Panch', () => {
       legalCards(['CLUBS_8', 'HEARTS_7', 'DIAMONDS_A'], 'CLUBS_A', 'diamonds'),
     ).toEqual(['CLUBS_8']);
     expect(
-      legalCards(['HEARTS_7', 'DIAMONDS_8', 'SPADES_A'], 'CLUBS_A', 'diamonds'),
+      legalCards(['HEARTS_7', 'DIAMONDS_8', 'SPADES_A'], 'HEARTS_A', 'diamonds'),
     ).toEqual(['HEARTS_7', 'DIAMONDS_8', 'SPADES_A']);
     expect(
       legalCards(['CLUBS_Q', 'HEARTS_7', 'SPADES_7'], 'SPADES_9', 'spades'),

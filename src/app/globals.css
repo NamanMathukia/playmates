@@ -1674,3 +1674,121 @@ body:has(.room-play-screen) > .site-header .nav {
     --rummy-card-width: 38px;
   }
 }
+
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary:not(.icon-button)::before {
+  content: '';
+  display: inline-block;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-inline-end: 0.5rem;
+  vertical-align: -0.22em;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  color: #ceb4fc;
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.52rem 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 0.52rem no-repeat;
+}
+details[open] > summary:not(.icon-button)::before {
+  background-size:
+    0.52rem 2px,
+    0 0;
+}
+.room-side .room-invite-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+.room-invite-heading svg {
+  color: #ceb4fc;
+}
+
+.room-reactions .room-reaction-message {
+  position: fixed;
+  inset: auto auto calc(100% + 8px) 50%;
+  transform: translateX(-50%);
+  max-width: 100%;
+  border: 1px solid #ad8bd3;
+  text-align: center;
+}
+.room-chat-dialog,
+.trick-results-dialog {
+  color: var(--text);
+  width: min(540px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+}
+.room-chat-dialog::backdrop,
+.trick-results-dialog::backdrop {
+  background: #110a20c0;
+}
+.room-chat-messages {
+  max-height: min(36dvh, 320px);
+  min-height: 80px;
+  overflow: auto;
+  list-style: none;
+  padding: 8px;
+  background: #1a1326;
+  border-radius: 10px;
+}
+.room-chat-messages li {
+  overflow-wrap: anywhere;
+  padding: 4px;
+}
+.room-chat-dialog input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.trick-announcement {
+  position: fixed;
+  z-index: 25;
+  top: max(60px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 20px));
+  pointer-events: none;
+  padding: 9px;
+  text-align: center;
+  border: 1px solid #e6c96f;
+  border-radius: 14px;
+  background: #2a1d3c;
+  box-shadow: 0 5px 20px #0006;
+}
+.trick-announcement strong,
+.trick-announcement-cards {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: center;
+}
+.trick-announcement-cards {
+  margin-top: 7px;
+  align-items: start;
+}
+.trick-announcement-cards > div {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+}
+.trick-announcement small {
+  overflow-wrap: anywhere;
+}
+.trick-results-dialog ol {
+  margin-block: 12px;
+}
+.trick-results-dialog li {
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.trick-results-dialog li span {
+  display: block;
+}

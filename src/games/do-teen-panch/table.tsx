@@ -1,4 +1,5 @@
 'use client';
+import { TrickFeedback, roundStandings } from '../trick-feedback';
 import { TableHeader } from '../table-header';
 import { Bot, Check } from 'lucide-react';
 import type { Difficulty } from '@/core/bots/config';
@@ -121,8 +122,39 @@ export function PanchTable({
     activePlayer?.botDifficulty || activePlayer?.takeover,
   );
   const final = s.phase === 'complete' || s.phase === 'abandoned';
+  const standings =
+    s.phase === 'vote'
+      ? roundStandings(s.history.at(-1)?.scores ?? [], name)
+      : [];
+  const leaders = standings.filter((player) => player.rank === 1);
   return (
     <div className="panch" ref={surface}>
+      <TrickFeedback
+        trick={
+          s.resolved
+            ? {
+                key: s.round + ':' + s.count,
+                winner: name(s.resolved.winner),
+                cards: s.resolved.plays.map((p) => ({
+                  name: name(p.player),
+                  face: face(p.card),
+                  won: p.player === s.resolved?.winner,
+                })),
+              }
+            : null
+        }
+        round={
+          s.phase === 'vote' && standings.length
+            ? {
+                key: String(s.round),
+                winner:
+                  leaders.map((player) => player.name).join(' & ') +
+                  (leaders.length === 1 ? ' wins the round' : ' tie for first'),
+                rows: standings,
+              }
+            : null
+        }
+      />
       <TableHeader
         title="Do Teen Panch"
         context={<>Round {s.round}</>}
@@ -311,16 +343,14 @@ export function PanchTable({
       {mine.fetched && (
         <div className="actions">
           <strong>Fetched</strong>
+          <div className="panch-card">{face(mine.fetched)}</div>
           <button
-            className="panch-card"
-            data-card-action={
-              playable.includes(mine.fetched) ? 'return' : undefined
-            }
+            type="button"
+            className="button outline"
             disabled={busy || absent || !playable.includes(mine.fetched)}
-            aria-pressed={picked === mine.fetched}
-            onClick={() => select(mine.fetched!)}
+            onClick={() => send({ type: 'return_card', card: mine.fetched })}
           >
-            {face(mine.fetched)}
+            Return Fetched Card
           </button>
           {mine.returns.length === 1 && (
             <p>

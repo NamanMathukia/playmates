@@ -1,4 +1,5 @@
 'use client';
+import { TrickFeedback } from '../trick-feedback';
 import { TableHeader } from '../table-header';
 import { useState } from 'react';
 import { ranks, suits, type Suit } from '@/engines/card-engine/cards';
@@ -95,6 +96,54 @@ export function MendikotTable({
           '. Kot remains unchanged.');
   return (
     <div className="panch mendikot-table">
+      <TrickFeedback
+        trick={
+          last
+            ? {
+                key: s.round + ':' + s.completed.length,
+                winner: seatName(last.winner),
+                cards: last.plays.map((p) => ({
+                  name: seatName(p.seat),
+                  face: (
+                    <span
+                      className={
+                        p.card.suit === 'hearts' || p.card.suit === 'diamonds'
+                          ? 'panch-red'
+                          : ''
+                      }
+                    >
+                      {p.card.rank}
+                      {suitSymbols[p.card.suit]}
+                    </span>
+                  ),
+                  won: p.seat === last.winner,
+                })),
+              }
+            : null
+        }
+        round={
+          vote && result
+            ? {
+                key: String(s.round),
+                winner: teamName(result.winner) + ' wins',
+                rows: [result.winner, result.loser].flatMap((team, i) =>
+                  [team, team + 2].map((seat) => ({
+                    id: String(seat),
+                    name: seatName(seat),
+                    rank: i + 1,
+                    detail:
+                      teamName(team) +
+                      ' · ' +
+                      result.teams[team].tens.length +
+                      ' tens · ' +
+                      result.teams[team].tricks +
+                      ' tricks',
+                  })),
+                ),
+              }
+            : null
+        }
+      />
       <TableHeader
         title="Mendikot"
         context={

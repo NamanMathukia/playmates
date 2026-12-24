@@ -1,4 +1,5 @@
 'use client';
+import { TrickFeedback, roundStandings } from '../trick-feedback';
 import { TableHeader } from '../table-header';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -184,8 +185,39 @@ export function SattiTable({
     </section>
   );
 
+  const standings =
+    s.phase === 'vote'
+      ? roundStandings(s.history.at(-1)?.scores ?? [], name)
+      : [];
+  const leaders = standings.filter((player) => player.rank === 1);
   return (
     <div className="panch satti">
+      <TrickFeedback
+        trick={
+          last
+            ? {
+                key: s.round + ':' + s.count,
+                winner: name(last.winner),
+                cards: last.plays.map((p) => ({
+                  name: name(p.player),
+                  face: cardFace(p.card),
+                  won: p.player === last.winner,
+                })),
+              }
+            : null
+        }
+        round={
+          s.phase === 'vote' && standings.length
+            ? {
+                key: String(s.round),
+                winner:
+                  leaders.map((player) => player.name).join(' & ') +
+                  (leaders.length === 1 ? ' wins the round' : ' tie for first'),
+                rows: standings,
+              }
+            : null
+        }
+      />
       <TableHeader
         title="Satti Atthi"
         context={<>Round {s.round}</>}
@@ -193,15 +225,16 @@ export function SattiTable({
           <>
             <p>
               Target 8 chooses trump from five private cards and leads. Follow
-              suit using your hand or visible table cards. Play trump if you
-              can’t follow suit. The 7♥ and 7♠ are the highest trumps, in that
-              order.
+              suit using your hand or visible table cards. If you can’t follow
+              suit, play any available card. The 7♥ and 7♠ are the highest
+              trumps, in that order.
             </p>
             <p>
               Covered cards become available after the trick ends. In later
               rounds, surplus earns blind exchanges. Select an opponent’s
-              private or covered position and return an eligible card. Each card
-              takes the other’s exact position.
+              private or covered position and swap an eligible card into that
+              slot, or return the fetched card to use the exchange without
+              swapping.
             </p>
             <p>
               A round lasts 15 tricks. Tricks won minus target adds to your
@@ -304,8 +337,9 @@ export function SattiTable({
             >
               Return Fetched Card
             </button>
-          ) : (
-            <p>Choose a highlighted card from your hand or table to return.</p>
+          ) : null}
+          {mine.returns.some((position) => position !== null) && (
+            <p>To swap, choose a highlighted card from your hand or table.</p>
           )}
         </section>
       )}

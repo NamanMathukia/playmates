@@ -122,16 +122,27 @@ test('three players finish two Do Teen Panch rounds with isolated hands', async 
       await expect
         .poll(async () => (await snapshot(second)).publicState.count)
         .toBe(10);
-      for (const mate of [host, second, third])
+      for (const mate of [host, second, third]) {
+        const leaderboard = mate.page.getByRole('dialog', {
+          name: 'Round leaderboard',
+        });
+        await expect(leaderboard).toBeVisible();
+        await leaderboard
+          .getByRole('button', { name: 'Back to Table' })
+          .click();
         await expect(
           mate.page.getByRole('button', { name: 'End Game' }),
         ).toBeVisible();
+      }
       if (round === 1) {
         for (const mate of [host, second, third])
           await act(mate, { type: 'continue_round' });
-      } else await act(second, { type: 'end_game' });
+      } else {
+        await second.page.getByRole('button', { name: 'End Game' }).click();
+        await expect(second.page).toHaveURL(/\/games$/);
+      }
     }
-    for (const mate of [host, second, third]) {
+    for (const mate of [host, third]) {
       await expect(
         mate.page.getByText('Final results', { exact: true }),
       ).toBeVisible();

@@ -26,14 +26,14 @@ const guides: Record<
     goal: 'Win more tricks than your target of 7 or 8. Each trick consists of one card from each player.',
     steps: [
       'The target-8 player chooses trump from their opening hand and leads. You can play cards from your hand and from the face-up tops of your stacks.',
-      'Follow the lead suit if possible. If you cannot, play trump if you have one. Otherwise, play any legal card. The 7 of hearts and 7 of spades always count as the two highest trumps.',
+      'Follow the lead suit if possible. If you cannot, play any available card. The 7 of hearts and 7 of spades always count as the two highest trumps.',
       'The highest trump wins, or the highest card of the lead suit if nobody played trump. The winner leads next. Covered cards flip after the trick ends.',
-      'Targets switch next round. A surplus can earn blind exchanges with the other player. Inspect the fetched card, then choose a legal card to return or return the fetched card itself.',
+      'Targets switch next round. A surplus can earn blind exchanges with the other player. Inspect the fetched card, then choose a legal card to return or return the fetched card itself to use the exchange without swapping.',
     ],
     scoring:
       'After 15 tricks, subtract your target from the tricks you won. The highest cumulative score wins.',
     example:
-      'If you lead with a club and your opponent has no club in their hand or on an exposed stack, they must play a trump if they have one.',
+      'If you lead with a club and your opponent has no club in their hand or on an exposed stack, they may play any available card, even if they have a trump.',
   },
   mendikot: {
     goal: 'Capture the four tens with your partner. Four players form two teams, with partners seated opposite each other.',

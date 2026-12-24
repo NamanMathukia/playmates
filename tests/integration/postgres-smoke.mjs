@@ -1318,3 +1318,133 @@ assert.equal(
 console.log(
   'Password smoke passed: versioned credential persistence, atomic changes, and session revocation.',
 );
+
+const chatSession = JSON.parse(
+  query(`select room_snapshot('${a}','${socialCode}',false)`),
+);
+assert.equal(
+  JSON.parse(
+    query(`select room_change('${b}','${socialCode}','ready',null,true,false)`),
+  ).code,
+  'OK',
+);
+const chatReady = JSON.parse(
+  query(`select room_snapshot('${a}','${socialCode}',false)`),
+);
+assert.equal(chatSession.status, 'lobby');
+assert.equal(
+  JSON.parse(
+    query(
+      `select game_commit('${a}','${socialCode}','start',${chatReady.revision},null,0,null,null,null,'{}','{}','{}',null,false)`,
+    ),
+  ).code,
+  'OK',
+);
+const chat = (actor, message = 'null') =>
+  JSON.parse(query(`select room_chat('${actor}','${socialCode}',${message})`));
+assert.equal(chat(host).code, 'ACCESS_DENIED');
+assert.equal(chat(a, "'  '").code, 'INVALID_INPUT');
+assert.equal(chat(a, "'Nice trick!'").code, 'OK');
+assert.equal(chat(b).messages[0].text, 'Nice trick!');
+query(`update room_chat_messages set posted_at=now()-interval '61 minutes'`);
+assert.deepEqual(chat(b).messages, []);
+console.log(
+  'Room chat smoke passed: player access, message delivery, and expiry.',
+);
+
+const shutdownSnapshot = (id) =>
+  JSON.parse(query(`select room_snapshot('${id}','${socialCode}',false)`));
+const beforeFinish = shutdownSnapshot(a);
+const finishRoom = `select game_commit('${a}','${socialCode}','action',${beforeFinish.revision},'${beforeFinish.session.id}',${beforeFinish.session.version},
+  gen_random_uuid(),'end_game','{"type":"end_game"}','{"phase":"complete"}','{"phase":"complete"}','{}','{"status":"complete"}',false)`;
+assert.equal(JSON.parse(query(finishRoom)).code, 'OK');
+assert.equal(shutdownSnapshot(a).code, 'ACCESS_DENIED');
+assert.equal(shutdownSnapshot(b).hostId, b);
+assert.equal(shutdownSnapshot(b).session.publicState.phase, 'complete');
+assert.equal(
+  query(
+    `select result->>'status' from game_results where session_id='${beforeFinish.session.id}'`,
+  ),
+  'complete',
+);
+assert.equal(
+  JSON.parse(query(`select room_change('${b}','${socialCode}','leave')`)).code,
+  'OK',
+);
+assert.equal(
+  query(`select status from rooms where room_code='${socialCode}'`),
+  'closed',
+);
+assert.equal(
+  query(
+    `select status from game_sessions where id='${beforeFinish.session.id}'`,
+  ),
+  'ended',
+);
+
+const soloCode = '5BTS8Z6R';
+assert.equal(
+  JSON.parse(
+    query(
+      `select room_create('${a}','bluff','${soloCode}','Bot shutdown',2,'{"decks":1}',gen_random_uuid(),false)`,
+    ),
+  ).code,
+  'CREATED',
+);
+assert.equal(
+  JSON.parse(
+    query(
+      `select room_manage_bot('${a}','${soloCode}','add_bot','medium',null)`,
+    ),
+  ).code,
+  'OK',
+);
+const soloLobby = JSON.parse(
+  query(`select room_snapshot('${a}','${soloCode}',false)`),
+);
+const soloBot = soloLobby.players.find((p) => p.botDifficulty);
+assert.equal(
+  JSON.parse(
+    query(`select game_commit('${a}','${soloCode}','start',${soloLobby.revision},null,0,null,null,null,
+  '{}','{"phase":"play","active":"${soloBot.id}"}','{}',null,false)`),
+  ).code,
+  'OK',
+);
+const soloPlaying = JSON.parse(
+  query(`select room_snapshot('${a}','${soloCode}',false)`),
+);
+assert.equal(
+  query(
+    `select room_claim_bot('${a}','${soloCode}','${soloPlaying.session.id}',0)`,
+  ),
+  't',
+);
+assert.equal(
+  JSON.parse(query(`select room_change('${a}','${soloCode}','leave')`)).code,
+  'OK',
+);
+assert.equal(
+  query(`select status from rooms where room_code='${soloCode}'`),
+  'closed',
+);
+assert.equal(
+  query(
+    `select count(*) from room_players where room_id='${soloPlaying.id}' and membership_status='active'`,
+  ),
+  '0',
+);
+assert.equal(
+  query(
+    `select count(*) from game_bot_leases where session_id='${soloPlaying.session.id}'`,
+  ),
+  '0',
+);
+assert.equal(
+  query(
+    `select room_claim_bot('${a}','${soloCode}','${soloPlaying.session.id}',0)`,
+  ),
+  'f',
+);
+console.log(
+  'Room shutdown smoke passed: end-game departure, host handoff, and last-human bot shutdown.',
+);
