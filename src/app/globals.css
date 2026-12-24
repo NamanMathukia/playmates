@@ -1524,3 +1524,157 @@ progress {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep long rounds inside the play area so the room status and reactions stay in reach. */
+body:has(.room-play-screen) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+body:has(.room-play-screen) > .platform {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+body:has(.room-play-screen) > footer {
+  display: none;
+}
+body:has(.room-play-screen) > .site-header .nav {
+  min-height: 54px;
+}
+.room-play-screen {
+  width: min(1240px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-block: 4px 8px;
+}
+.room-play-screen.room-with-reactions {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+}
+.room-play-heading {
+  flex: none;
+  margin: 0 0 6px;
+  align-items: center;
+  gap: 6px 12px;
+}
+.room-play-heading h1 {
+  margin: 0;
+  font-size: clamp(1rem, 2.4vw, 1.4rem);
+  overflow-wrap: anywhere;
+}
+.room-play-screen .room-play-layout {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  align-content: start;
+  gap: 6px;
+  border-radius: 16px;
+}
+.room-play-screen > .notice {
+  margin-block: 0 6px;
+}
+.game-surface {
+  --felt-edge: #a483e7;
+  --felt-mid: #422d72;
+  --felt-deep: #261a42;
+  padding: clamp(8px, 1.5vw, 16px);
+  gap: 6px;
+  justify-items: stretch;
+}
+.game-surface[data-game='rummy'],
+.game-surface[data-game='mangoose'] {
+  --felt-edge: #df8aac;
+  --felt-mid: #683258;
+  --felt-deep: #361a34;
+}
+.game-surface[data-game='poker'],
+.game-surface[data-game='mendikot'] {
+  --felt-edge: #79bacf;
+  --felt-mid: #235269;
+  --felt-deep: #162b46;
+}
+.game-surface[data-game='teen-patti'] {
+  --felt-edge: #ddb17f;
+  --felt-mid: #71404f;
+  --felt-deep: #372039;
+}
+.game-surface .table-feedback {
+  padding: 4px 10px;
+  margin: 0;
+  min-height: 36px;
+}
+.game-surface .panch {
+  gap: clamp(7px, 1.25vh, 14px);
+}
+.game-surface .table-heading {
+  gap: 0 10px;
+}
+.game-surface .table-heading h2 {
+  font-size: clamp(1.15rem, 2.5vw, 1.65rem);
+}
+.game-surface .table-heading-context {
+  font-size: 0.85rem;
+}
+.game-surface .panch :is(.panch-felt, .poker-felt) {
+  min-height: 0;
+  padding: clamp(8px, 1.5vh, 14px);
+  border: 1px solid var(--felt-edge);
+  color: #fff8f7;
+  background:
+    radial-gradient(circle at 1px 1px, #fff2 1px, transparent 1.4px) 0 0 / 18px
+      18px,
+    radial-gradient(ellipse at 50% 8%, var(--felt-mid), var(--felt-deep) 85%);
+  box-shadow: inset 0 0 0 4px #140b2640;
+}
+.game-surface .panch-felt p {
+  color: #fff4ff;
+}
+.game-surface :is(.panch-seats, .poker-seats) > div {
+  padding: 4px 6px;
+  gap: 2px;
+}
+.game-surface .panch :is(.panch-trick, .panch-hand, .poker-cards) {
+  margin-block: 4px;
+  gap: 6px;
+}
+.game-surface .panch section .actions {
+  margin-top: 5px;
+}
+.game-surface .mangoose-board {
+  gap: 6px;
+}
+.game-surface .mangoose-piles {
+  margin-block: 4px;
+}
+@media (max-width: 720px), (max-height: 780px) {
+  .game-surface :is(.panch-seats, .poker-seats) .avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 0.8rem;
+  }
+  .game-surface :is(.panch-seats, .poker-seats) {
+    font-size: 0.82rem;
+  }
+  .game-surface .panch-card {
+    min-height: 50px;
+  }
+  .game-surface .panch-card span span {
+    font-size: 1.15rem;
+  }
+}
+@media (max-width: 520px) {
+  .game-surface .poker-seats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
+  }
+  .game-surface .rummy-rack {
+    gap: 8px 10px;
+    margin-block: 8px;
+  }
+  .game-surface .rummy-rack .panch-card {
+    width: 38px;
+  }
+  .game-surface .rummy-rack {
+    --rummy-card-width: 38px;
+  }
+}

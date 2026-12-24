@@ -367,8 +367,8 @@ export function SattiTable({
         </h3>
       )}
       {s.history.length > 0 && (
-        <section aria-label="Round history">
-          <h3>Round history</h3>
+        <details>
+          <summary>Round history</summary>
           {[...s.history].reverse().map(({ round, scores }) => (
             <div className="satti-score" key={round}>
               <strong>Round {round}</strong>
@@ -380,7 +380,7 @@ export function SattiTable({
               ))}
             </div>
           ))}
-        </section>
+        </details>
       )}
     </div>
   );

@@ -158,17 +158,22 @@ export function LiveRoom({
   return (
     <div
       className={
-        playing && me ? 'wrap section room-with-reactions' : 'wrap section'
+        playing
+          ? 'wrap section room-play-screen' + (me ? ' room-with-reactions' : '')
+          : 'wrap section'
       }
     >
-      <div className="section-top">
+      <div
+        className={playing ? 'section-top room-play-heading' : 'section-top'}
+      >
         <div>
-          <div className="eyebrow accent">
-            <Gamepad2 size={17} />{' '}
-            {playing ? 'MULTIPLAYER SESSION' : 'PRIVATE LOBBY'}
-          </div>
+          {!playing && (
+            <div className="eyebrow accent">
+              <Gamepad2 size={17} /> PRIVATE LOBBY
+            </div>
+          )}
           <h1>{room.name}</h1>
-          <p className="lede">{game.name}</p>
+          {!playing && <p className="lede">{game.name}</p>}
         </div>
         <div className="connection" data-connected={connection === 'live'}>
           {connection === 'live' ? <Wifi size={16} /> : <WifiOff size={16} />}
@@ -194,10 +199,18 @@ export function LiveRoom({
           {error}
         </p>
       )}
-      <div className={playing ? 'room-play-layout' : 'room-grid'}>
+      <div
+        className={playing ? 'room-play-layout' : 'room-grid'}
+        role={playing ? 'region' : undefined}
+        aria-label={playing ? 'Game workspace' : undefined}
+        tabIndex={playing ? 0 : undefined}
+      >
         <div>
           {playing ? (
-            <section className="form-panel counter-panel game-surface">
+            <section
+              className="form-panel counter-panel game-surface"
+              data-game={game.slug}
+            >
               <TableFeedback
                 key={playing.id}
                 state={playing.publicState}
