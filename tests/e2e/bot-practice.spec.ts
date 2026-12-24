@@ -9,7 +9,10 @@ test('plays a turn against two bots with the browser offline', async ({
   await page.getByLabel('Bot 2 difficulty').selectOption('hard');
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Start Practice' }).click();
-  await expect(page.getByRole('heading', { name: 'Round 1' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Do Teen Panch', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Round 1', { exact: true })).toBeVisible();
   const hand = page.getByRole('region', { name: 'Your hand' });
   await expect(hand.locator('button.panch-card')).toHaveCount(10);
   const confirm = page.getByRole('button', { name: 'Confirm Trump' });

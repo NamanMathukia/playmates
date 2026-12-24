@@ -1,16 +1,16 @@
-create table public.room_chat_messages (
+create table if not exists public.room_chat_messages (
   id bigint generated always as identity primary key,
   room_id uuid not null references public.rooms on delete cascade,
   sender uuid not null references public.profiles on delete cascade,
   message text not null check (char_length(message) between 1 and 240),
   posted_at timestamptz not null default now()
 );
-create index room_chat_recent on public.room_chat_messages(room_id,id desc);
-create index room_chat_expiry on public.room_chat_messages(posted_at);
+create index if not exists room_chat_recent on public.room_chat_messages(room_id,id desc);
+create index if not exists room_chat_expiry on public.room_chat_messages(posted_at);
 alter table public.room_chat_messages enable row level security;
 revoke all on public.room_chat_messages from public,anon,authenticated;
 
-create function public.room_chat(p_actor uuid,p_code text,p_message text)
+create or replace function public.room_chat(p_actor uuid,p_code text,p_message text)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare r public.rooms;
 begin
