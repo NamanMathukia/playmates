@@ -4,7 +4,6 @@ import type { Difficulty } from '@/core/bots/config';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { Avatar } from '@/components/ui/controls';
 import { cards, suits, ranks, effectiveSuit } from './rules';
 import type { PublicState, PrivateState } from './definition';
@@ -28,8 +27,6 @@ export function PanchTable({
   busy,
   submit,
   players,
-  reaction,
-  react,
 }: {
   publicState: unknown;
   privateState: unknown;
@@ -44,8 +41,6 @@ export function PanchTable({
     botDifficulty?: Difficulty | null;
     takeover?: boolean;
   }[];
-  reaction?: { player: string; emoji: string };
-  react?: (emoji: (typeof reactionEmoji)[number]) => void;
 }) {
   const s = publicState as PublicState,
     mine = (privateState ?? {
@@ -184,9 +179,6 @@ export function PanchTable({
               />
             )}
             <strong>
-              {reaction?.player === p.id && (
-                <span aria-live="polite">{reaction.emoji} </span>
-              )}
               {name(p.id)}
               {p.id === mine.id ? ' (you)' : ''}
             </strong>
@@ -406,20 +398,6 @@ export function PanchTable({
             </button>
           )}
         </section>
-      )}
-      {react && (
-        <div className="actions" aria-label="Reactions">
-          {reactionEmoji.map((emoji) => (
-            <button
-              className="button outline compact"
-              key={emoji}
-              disabled={busy}
-              onClick={() => react(emoji)}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
       )}
       <details open={s.phase === 'vote' || final || undefined}>
         <summary>Scoreboard</summary>

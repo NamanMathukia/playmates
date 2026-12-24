@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@/components/ui/controls';
-import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { cards, suits, type Suit } from '../do-teen-panch/rules';
 import { cardFace, suitSymbols } from '../trick-card';
 import type { ViewProps } from '../session-views';
@@ -56,8 +55,6 @@ export function SattiTable({
   busy,
   players,
   submit,
-  reaction,
-  react,
 }: ViewProps) {
   const s = publicState as PublicState;
   const mine = privateState as PrivateState | null;
@@ -275,11 +272,6 @@ export function SattiTable({
                 ? name(s.active) + ' to play'
                 : ''}
         </p>
-        {reaction && (
-          <p aria-live="polite">
-            {name(reaction.player)} {reaction.emoji}
-          </p>
-        )}
       </section>
       {s.exchangeCompleted && (
         <p role="status">
@@ -385,20 +377,6 @@ export function SattiTable({
             </div>
           ))}
         </section>
-      )}
-      {!final && (
-        <div className="actions" aria-label="Reactions">
-          {reactionEmoji.map((emoji) => (
-            <button
-              key={emoji}
-              className="button outline compact"
-              disabled={busy}
-              onClick={() => react(emoji)}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
       )}
     </div>
   );

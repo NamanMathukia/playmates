@@ -21,6 +21,7 @@ import {
   type Snapshot,
   type Command,
   canStart,
+  reactionEmoji,
 } from '@/core/multiplayer/contracts';
 import { requestJson } from '@/core/multiplayer/http-client';
 import { useRoom } from '@/core/multiplayer/use-room';
@@ -130,7 +131,11 @@ export function LiveRoom({
   const GameView = sessionViews[game.slug];
 
   return (
-    <div className="wrap section">
+    <div
+      className={
+        playing && me ? 'wrap section room-with-reactions' : 'wrap section'
+      }
+    >
       <div className="section-top">
         <div>
           <div className="eyebrow accent">
@@ -164,13 +169,7 @@ export function LiveRoom({
           {error}
         </p>
       )}
-      <div
-        className={
-          playing && hasCardBots(game.slug)
-            ? 'room-grid panch-room'
-            : 'room-grid'
-        }
-      >
+      <div className={playing ? 'room-play-layout' : 'room-grid'}>
         <div>
           {playing ? (
             <section className="form-panel counter-panel game-surface">
@@ -204,8 +203,6 @@ export function LiveRoom({
                         botSettings.takeoverMs,
                     online: now - new Date(player.lastSeen).getTime() < 70000,
                   }))}
-                  reaction={reaction}
-                  react={(emoji) => void command({ op: 'react', emoji })}
                   busy={Boolean(busy)}
                   submit={(payload) => {
                     const key = JSON.stringify([playing.version, payload]);
@@ -451,75 +448,120 @@ export function LiveRoom({
           )}
         </div>
         <aside className="form-panel room-side">
-          <GameArt art={game.art} />
-          <h2>Invite your mates.</h2>
-          {host &&
-            playing &&
-            (hasSeatReplacement(game.slug) || game.slug === 'poker') && (
-              <SeatReplacement
-                room={room}
-                now={now}
-                busy={Boolean(busy)}
-                submit={(input) => void command(input)}
-              />
+          {!playing && <GameArt art={game.art} />}
+          <details open={!playing}>
+            <summary>{playing ? 'Room options' : 'Invite your mates'}</summary>
+            {host &&
+              playing &&
+              (hasSeatReplacement(game.slug) || game.slug === 'poker') && (
+                <SeatReplacement
+                  room={room}
+                  now={now}
+                  busy={Boolean(busy)}
+                  submit={(input) => void command(input)}
+                />
+              )}
+            {game.slug === 'poker' &&
+              room.configuration.spectators !== false && (
+                <Link className="text-link" href={base + '?watch=1'}>
+                  Open spectator link
+                </Link>
+              )}
+            {host &&
+              playing &&
+              game.slug === 'poker' &&
+              room.configuration.bots !== false &&
+              room.players.length < room.capacity && (
+                <AddBot
+                  busy={Boolean(busy)}
+                  submit={(input) => void command(input)}
+                />
+              )}
+            <div className="room-code">
+              <span>ROOM CODE</span>
+              <strong>{room.roomCode}</strong>
+            </div>
+            <div className="actions">
+              <button
+                className="button outline compact"
+                onClick={() => void copy()}
+              >
+                <Copy size={16} /> Copy Link
+              </button>
+              <button
+                className="button outline compact"
+                onClick={() => void share()}
+              >
+                <Share2 size={16} /> Share
+              </button>
+            </div>
+            {showLink && (
+              <label className="share-fallback">
+                <Link2 size={17} />
+                <input
+                  aria-label="Invitation link"
+                  value={invite}
+                  readOnly
+                  onFocus={(event) => event.target.select()}
+                />
+              </label>
             )}
-          <p>Share the room code or send the invite link.</p>
-          {game.slug === 'poker' && room.configuration.spectators !== false && (
-            <Link className="text-link" href={base + '?watch=1'}>
-              Open spectator link
-            </Link>
-          )}
-          {host &&
-            playing &&
-            game.slug === 'poker' &&
-            room.configuration.bots !== false &&
-            room.players.length < room.capacity && (
-              <AddBot
-                busy={Boolean(busy)}
-                submit={(input) => void command(input)}
-              />
-            )}
-          <div className="room-code">
-            <span>ROOM CODE</span>
-            <strong>{room.roomCode}</strong>
-          </div>
-          <div className="actions">
+            <p className="fineprint" role="status">
+              {status}
+            </p>
             <button
-              className="button outline compact"
-              onClick={() => void copy()}
+              className="text-link leave"
+              disabled={Boolean(busy)}
+              onClick={() => void command({ op: 'leave' })}
             >
-              <Copy size={16} /> Copy Link
+              <LogOut size={17} /> Leave Room
             </button>
-            <button
-              className="button outline compact"
-              onClick={() => void share()}
-            >
-              <Share2 size={16} /> Share
-            </button>
-          </div>
-          {showLink && (
-            <label className="share-fallback">
-              <Link2 size={17} />
-              <input
-                aria-label="Invitation link"
-                value={invite}
-                readOnly
-                onFocus={(event) => event.target.select()}
-              />
-            </label>
-          )}
-          <p className="fineprint" role="status">
-            {status}
-          </p>
-          <button
-            className="text-link leave"
-            disabled={Boolean(busy)}
-            onClick={() => void command({ op: 'leave' })}
-          >
-            <LogOut size={17} /> Leave Room
-          </button>
+          </details>
         </aside>
       </div>
+      {playing && (
+        <div className={me ? 'room-reactions' : undefined}>
+          <span role="status" className="room-reaction-message">
+            {reaction && (
+              <>
+                {room.players.find((player) => player.id === reaction.player)
+                  ?.name ?? 'Player'}{' '}
+                {reaction.emoji}
+              </>
+            )}
+          </span>
+          {me && (
+            <div
+              className="room-emoji-tray"
+              role="group"
+              aria-label="Reactions"
+            >
+              {reactionEmoji.map((emoji, index) => (
+                <button
+                  type="button"
+                  key={emoji}
+                  disabled={Boolean(busy)}
+                  aria-label={
+                    [
+                      'Laugh',
+                      'Cool',
+                      'Surprised',
+                      'Applause',
+                      'Fire',
+                      'Crying',
+                      'Thinking',
+                      'Celebrate',
+                    ][index]
+                  }
+                  onClick={() => void command({ op: 'react', emoji })}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Music2, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 const turnPhases = new Set([
   'play',
@@ -45,6 +45,12 @@ export function TableFeedback({
   const yours = active === viewer;
   const result = Boolean(view?.complete || resultPhases.has(view?.phase ?? ''));
   const [enabled, setEnabled] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
+  const music = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const track = music.current;
+    return () => track?.pause();
+  }, []);
   const move = useRef<HTMLAudioElement>(null);
   const alert = useRef<HTMLAudioElement>(null);
   const previous = useRef({ version, yours, result });
@@ -82,30 +88,60 @@ export function TableFeedback({
                 : 'Table live'}
         </span>
       </div>
-      <button
-        type="button"
-        className="button outline compact"
-        aria-pressed={enabled}
-        onClick={() => {
-          const next = !enabled;
-          setEnabled(next);
-          alert.current?.pause();
-          const clip = move.current;
-          if (!clip) return;
-          clip.pause();
-          if (next) {
-            clip.currentTime = 0;
-            void clip.play().catch(() => {});
-          }
-        }}
-      >
-        {enabled ? (
-          <Volume2 size={17} aria-hidden="true" />
-        ) : (
-          <VolumeX size={17} aria-hidden="true" />
-        )}
-        {enabled ? 'Sound on' : 'Sound off'}
-      </button>
+      <details className="table-audio-options">
+        <summary>Audio</summary>
+        <div className="actions table-feedback-controls">
+          <button
+            type="button"
+            className="button outline compact"
+            aria-pressed={musicOn}
+            onClick={() => {
+              const track = music.current;
+              if (!track) return;
+              if (musicOn) {
+                track.pause();
+                return;
+              }
+              void track.play().catch(() => setMusicOn(false));
+            }}
+          >
+            <Music2 size={17} aria-hidden="true" />
+            {musicOn ? 'Music on' : 'Music off'}
+          </button>
+          <button
+            type="button"
+            className="button outline compact"
+            aria-pressed={enabled}
+            onClick={() => {
+              const next = !enabled;
+              setEnabled(next);
+              alert.current?.pause();
+              const clip = move.current;
+              if (!clip) return;
+              clip.pause();
+              if (next) {
+                clip.currentTime = 0;
+                void clip.play().catch(() => {});
+              }
+            }}
+          >
+            {enabled ? (
+              <Volume2 size={17} aria-hidden="true" />
+            ) : (
+              <VolumeX size={17} aria-hidden="true" />
+            )}
+            {enabled ? 'Effects on' : 'Effects off'}
+          </button>
+        </div>
+      </details>
+      <audio
+        ref={music}
+        src="/sounds/table-loop.wav"
+        preload="none"
+        loop
+        onPlay={() => setMusicOn(true)}
+        onPause={() => setMusicOn(false)}
+      />
       <audio ref={move} src="/sounds/move.wav" preload="none" />
       <audio ref={alert} src="/sounds/turn.wav" preload="none" />
     </div>

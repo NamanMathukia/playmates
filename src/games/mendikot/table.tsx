@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { ranks, suits, type Suit } from '@/engines/card-engine/cards';
-import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { Avatar } from '@/components/ui/controls';
 import { suitSymbols } from '../trick-card';
 import type { ViewProps } from '../session-views';
@@ -64,8 +63,6 @@ export function MendikotTable({
   players,
   busy,
   submit,
-  react,
-  reaction,
 }: ViewProps) {
   const s = publicState as PublicState;
   const mine = privateState as PrivateState | null;
@@ -182,12 +179,6 @@ export function MendikotTable({
         </p>
         {!s.trick.length && last && (
           <p>{teamName(teamForSeat(last.winner))} won the last trick</p>
-        )}
-        {reaction && (
-          <p role="status">
-            {players.find((p) => p.id === reaction.player)?.name}{' '}
-            {reaction.emoji}
-          </p>
         )}
       </section>
       {s.phase === 'trump' && s.active === viewer && (
@@ -321,20 +312,6 @@ export function MendikotTable({
             ))}
           </ul>
         </details>
-      )}
-      {!finished && (
-        <div className="actions" aria-label="Reactions">
-          {reactionEmoji.map((emoji) => (
-            <button
-              key={emoji}
-              className="button outline compact"
-              disabled={busy}
-              onClick={() => react(emoji)}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
       )}
     </div>
   );

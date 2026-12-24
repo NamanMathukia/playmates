@@ -1,6 +1,5 @@
 'use client';
 import type { Difficulty } from '@/core/bots/config';
-import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { PokerTable } from './poker/table';
 import { TeenPattiTable } from './teen-patti/table';
 import { RummyTable } from './rummy/table';
@@ -23,8 +22,6 @@ export type ViewProps = {
   roomCode?: string;
   onLobby?: () => void;
   onLeave?: () => void;
-  reaction?: { player: string; emoji: string };
-  react: (emoji: (typeof reactionEmoji)[number]) => void;
   players: {
     id: string;
     seat: number;
