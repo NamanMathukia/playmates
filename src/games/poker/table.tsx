@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/ui/controls';
 import { requestJson } from '@/core/multiplayer/http-client';
 import type { ViewProps } from '../session-views';
@@ -60,83 +60,6 @@ function Deadline({ until }: { until: number }) {
     </span>
   );
 }
-function PokerSound({ state, viewer }: { state: PublicState; viewer: string }) {
-  const audio = useRef<AudioContext | null>(null);
-  const enabled = useRef(false);
-  const [sound, setSound] = useState(false);
-  const previous = useRef({
-    number: state.number,
-    phase: state.phase,
-    active: state.active,
-    pot: state.pot,
-  });
-  useEffect(() => {
-    const last = previous.current;
-    previous.current = {
-      number: state.number,
-      phase: state.phase,
-      active: state.active,
-      pot: state.pot,
-    };
-    const context = audio.current;
-    if (!enabled.current || !context || context.state !== 'running') return;
-    const notes =
-      state.phase === 'result' && last.phase !== 'result'
-        ? state.history.at(-1)?.showdown
-          ? [392, 523, 659]
-          : [440, 587]
-        : state.number !== last.number || state.phase !== last.phase
-          ? [320, 400]
-          : state.active === viewer && last.active !== viewer
-            ? [660]
-            : state.pot > last.pot
-              ? [240]
-              : [];
-    notes.forEach((note, i) => {
-      const start = context.currentTime + i * 0.08;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.frequency.value = note;
-      gain.gain.setValueAtTime(0.055, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.13);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 0.14);
-    });
-  }, [state, viewer]);
-  useEffect(
-    () => () => {
-      if (audio.current) void audio.current.close().catch(() => {});
-      audio.current = null;
-    },
-    [],
-  );
-  return (
-    <button
-      className="button outline compact"
-      aria-pressed={sound}
-      onClick={() => {
-        if (typeof AudioContext === 'undefined') return;
-        if (sound) {
-          enabled.current = false;
-          setSound(false);
-          return;
-        }
-        audio.current ??= new AudioContext();
-        void audio.current
-          .resume()
-          .then(() => {
-            enabled.current = true;
-            setSound(true);
-          })
-          .catch(() => {});
-      }}
-    >
-      {sound ? 'Sound on' : 'Sound off'}
-    </button>
-  );
-}
-
 function HandDetails({
   hand,
   name,
@@ -389,7 +312,6 @@ export function PokerTable({
           </p>
         </div>
         <div className="actions">
-          <PokerSound state={s} viewer={viewer} />
           {s.deadline !== null && (
             <Deadline key={s.deadline} until={s.deadline} />
           )}

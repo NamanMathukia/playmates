@@ -30,6 +30,7 @@ import { GameArt } from '@/components/games/art';
 import { hasSeatReplacement, hasCardBots, type Game } from '@/games/catalogue';
 import { botSettings } from '@/core/bots/config';
 import { AddBot, ManageBot } from './bot-controls';
+import { TableFeedback } from './table-feedback';
 import { SeatReplacement } from './seat-replacement';
 import { sessionViews } from '@/games/session-views';
 
@@ -172,7 +173,16 @@ export function LiveRoom({
       >
         <div>
           {playing ? (
-            <section className="form-panel counter-panel">
+            <section className="form-panel counter-panel game-surface">
+              <TableFeedback
+                key={playing.id}
+                state={playing.publicState}
+                version={playing.version}
+                viewer={room.me}
+                name={(id) =>
+                  room.players.find((player) => player.id === id)?.name
+                }
+              />
               {GameView ? (
                 <GameView
                   viewer={room.me}

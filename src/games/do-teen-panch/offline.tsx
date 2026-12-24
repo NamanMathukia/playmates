@@ -5,6 +5,7 @@ import { botSettings, type Difficulty } from '@/core/bots/config';
 import { DifficultySelect } from '@/components/rooms/bot-controls';
 import { doTeenPanch, type State } from './definition';
 import { decide, observe } from './bot';
+import { TableFeedback } from '@/components/rooms/table-feedback';
 import { PanchTable } from './table';
 
 const ids = ['human', 'bot-a', 'bot-b'];
@@ -84,6 +85,12 @@ export function OfflinePanch() {
         </div>
       ) : (
         <>
+          <TableFeedback
+            state={doTeenPanch.publicState(state)}
+            version={state}
+            viewer={ids[0]}
+            name={(id) => players.find((player) => player.id === id)?.name}
+          />
           <PanchTable
             publicState={doTeenPanch.publicState(state)}
             privateState={doTeenPanch.privateState(state, ids[0])}

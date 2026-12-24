@@ -1172,3 +1172,69 @@ progress {
   width: 20px;
   min-height: auto;
 }
+
+.table-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid #655285;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #34244d, #211b32);
+}
+.table-feedback[data-highlight='true'] {
+  color: #efffc6;
+  border-color: #b4d773;
+  background: linear-gradient(115deg, #344827, #26313c);
+}
+.table-feedback-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table-feedback {
+    transition:
+      background-color 160ms,
+      border-color 160ms;
+  }
+  .table-feedback[data-highlight='true'] .table-feedback-status svg {
+    animation: table-cue-in 240ms ease-out;
+  }
+  @keyframes table-cue-in {
+    from {
+      transform: scale(0.7);
+      opacity: 0.5;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+
+.game-surface .panch-felt,
+.game-surface .poker-felt {
+  background-image: radial-gradient(
+    ellipse at 50% 0%,
+    #ffffff12,
+    transparent 70%
+  );
+}
+.game-surface .panch-seats > div[data-active='true'],
+.game-surface .poker-seats > div[data-active='true'] {
+  background-image: linear-gradient(135deg, #d8fc8622, transparent);
+  box-shadow: inset 0 0 0 1px #d8fc8670;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .game-surface button.panch-card:enabled {
+    transition: transform 130ms ease-out;
+  }
+  .game-surface button.panch-card:enabled:hover {
+    transform: translateY(-3px);
+  }
+}

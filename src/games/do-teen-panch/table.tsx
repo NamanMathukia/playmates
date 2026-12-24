@@ -2,7 +2,7 @@
 import { Bot, Check } from 'lucide-react';
 import type { Difficulty } from '@/core/bots/config';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { reactionEmoji } from '@/core/multiplayer/contracts';
 import { Avatar } from '@/components/ui/controls';
@@ -58,35 +58,7 @@ export function PanchTable({
     }) as PrivateState;
   const [selection, setSelection] = useState('');
   const [clock, setClock] = useState(Date.now);
-  const [muted, setMuted] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
-  const audio = useRef<AudioContext | null>(null);
-  const playTone = useCallback((frequency: number) => {
-    const context = audio.current;
-    if (!context || context.state !== 'running') return;
-    const oscillator = context.createOscillator(),
-      volume = context.createGain();
-    const at = context.currentTime;
-    volume.gain.setValueAtTime(0.045, at);
-    volume.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
-    oscillator.frequency.value = frequency;
-    oscillator.connect(volume);
-    volume.connect(context.destination);
-    oscillator.start(at);
-    oscillator.stop(at + 0.18);
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      volume.disconnect();
-    };
-  }, []);
-  const unlockSound = () => {
-    if (typeof AudioContext === 'undefined') return;
-    audio.current ??= new AudioContext();
-    void audio.current
-      .resume()
-      .then(() => playTone(500))
-      .catch(() => {});
-  };
   const reduced = useReducedMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -96,10 +68,6 @@ export function PanchTable({
     ? selection.split(':').at(-1)
     : undefined;
   const select = (value: string) => {
-    if (!muted) {
-      if (!audio.current) unlockSound();
-      else playTone(335);
-    }
     setSelection(s.round + ':' + s.phase + ':' + s.count + ':' + value);
   };
   const name = (id: string) =>
@@ -110,46 +78,10 @@ export function PanchTable({
   };
   useEffect(() => {
     const timer = setTimeout(() => {
-      setMuted(window.localStorage.getItem('panch-sound') !== 'on');
       setFullscreen(document.fullscreenEnabled);
     }, 0);
     return () => clearTimeout(timer);
   }, []);
-  const soundKey = [
-    s.round,
-    s.phase,
-    s.count,
-    s.trick.length,
-    s.remaining,
-    reaction?.player,
-    reaction?.emoji,
-  ].join(':');
-  const heard = useRef(soundKey);
-  useEffect(() => {
-    if (heard.current === soundKey) return;
-    heard.current = soundKey;
-    if (!muted)
-      playTone(
-        s.phase === 'complete'
-          ? 760
-          : s.phase === 'vote'
-            ? 620
-            : s.phase === 'return'
-              ? 530
-              : s.phase === 'trump'
-                ? 460
-                : s.trick.length
-                  ? 370
-                  : 540,
-      );
-  }, [soundKey, s.phase, s.trick.length, muted, playTone]);
-  useEffect(
-    () => () => {
-      if (audio.current) void audio.current.close();
-      audio.current = null;
-    },
-    [],
-  );
   useEffect(() => {
     if (!s.resolved) return;
     const until = s.resolved.resolvedAt + 950;
@@ -207,17 +139,6 @@ export function PanchTable({
             onClick={() => dialog.current?.showModal()}
           >
             Rules
-          </button>
-          <button
-            className="button outline compact"
-            aria-pressed={!muted}
-            onClick={() => {
-              window.localStorage.setItem('panch-sound', muted ? 'on' : 'off');
-              if (muted) unlockSound();
-              setMuted(!muted);
-            }}
-          >
-            Sound {muted ? 'off' : 'on'}
           </button>
           {fullscreen && (
             <button
