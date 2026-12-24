@@ -1,3 +1,5 @@
+import { Flag, Layers3, Trophy } from 'lucide-react';
+
 const guides: Record<
   string,
   {
@@ -107,30 +109,117 @@ const guides: Record<
   },
 };
 
+const walkthroughs: Record<string, { titles: string[]; cards: string[] }> = {
+  'do-teen-panch': {
+    titles: [
+      'Choose trump',
+      'Follow the lead',
+      'Take the trick',
+      'Exchange cards next round',
+    ],
+    cards: ['Q♥', '8♣', '7♠'],
+  },
+  'satti-atthi': {
+    titles: [
+      'Choose trump',
+      'Check your available cards',
+      'Take the trick',
+      'Swap targets',
+    ],
+    cards: ['9♣', '7♥'],
+  },
+  mendikot: {
+    titles: ['Establish trump', 'Follow suit', 'Capture tens'],
+    cards: ['10♠', '10♥', '10♦', '10♣'],
+  },
+  bluff: {
+    titles: [
+      'Make a claim',
+      'Play, pass, or challenge',
+      'Pick a card to reveal',
+    ],
+    cards: ['Q♣', '9♥'],
+  },
+  mangoose: {
+    titles: [
+      'Check your face-up pile',
+      'Reveal and place a card',
+      'Call a missed move',
+    ],
+    cards: ['9♠', '10♥'],
+  },
+  rummy: {
+    titles: ['Draw and discard', 'Build your groups', 'Declare your hand'],
+    cards: ['5♥', '6♥', '7♥'],
+  },
+  'teen-patti': {
+    titles: ['Post the boot', 'Contribute or pack', 'Compare hands'],
+    cards: ['A♠', 'A♥', 'A♦'],
+  },
+  poker: {
+    titles: [
+      'Play your opening hand',
+      'See the shared cards',
+      'Compare at Showdown',
+    ],
+    cards: ['A♠', 'K♠', 'Q♠', 'J♠', '10♠'],
+  },
+};
+
 export function BeginnerGuide({ slug }: { slug: string }) {
   const guide = guides[slug];
-  if (!guide) return null;
+  const walkthrough = walkthroughs[slug];
+  if (!guide || !walkthrough) return null;
   return (
-    <div className="form-stack">
-      <div>
-        <h3>Goal</h3>
-        <p>{guide.goal}</p>
-      </div>
-      <div>
+    <div className="beginner-guide">
+      <article className="guide-goal">
+        <Flag size={23} aria-hidden="true" />
+        <div>
+          <h3>Goal</h3>
+          <p>{guide.goal}</p>
+        </div>
+      </article>
+      <section className="guide-turn">
         <h3>How a turn works</h3>
-        <ol>
-          {guide.steps.map((step) => (
-            <li key={step}>{step}</li>
+        <ol className="guide-steps">
+          {guide.steps.map((step, index) => (
+            <li key={step}>
+              <span className="guide-step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <div>
+                <h4>{walkthrough.titles[index]}</h4>
+                <p>{step}</p>
+              </div>
+            </li>
           ))}
         </ol>
-      </div>
-      <div>
-        <h3>How to win</h3>
-        <p>{guide.scoring}</p>
-      </div>
-      <div className="form-panel">
-        <h3>Example</h3>
-        <p>{guide.example}</p>
+      </section>
+      <div className="guide-side">
+        <article className="guide-score">
+          <h3>
+            <Trophy size={20} aria-hidden="true" /> How to win
+          </h3>
+          <p>{guide.scoring}</p>
+        </article>
+        <article className="guide-example">
+          <h3>
+            <Layers3 size={20} aria-hidden="true" /> Example hand
+          </h3>
+          <div className="guide-cards" aria-hidden="true">
+            {walkthrough.cards.map((face) => (
+              <span
+                className="guide-card"
+                data-red={/[♥♦]/.test(face)}
+                key={face}
+              >
+                <span>{face.slice(0, -1)}</span>
+                <span>{face.slice(-1)}</span>
+              </span>
+            ))}
+          </div>
+          <p>{guide.example}</p>
+        </article>
       </div>
     </div>
   );

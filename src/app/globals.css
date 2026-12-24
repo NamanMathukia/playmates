@@ -1413,3 +1413,114 @@ progress {
 .friend-invite-popup p {
   margin-top: 0;
 }
+
+.beginner-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-block: 20px;
+}
+.beginner-guide :is(h3, h4, p) {
+  margin: 0;
+}
+.beginner-guide p {
+  margin-top: 5px;
+  line-height: 1.55;
+}
+.guide-goal,
+.guide-turn,
+.guide-score,
+.guide-example {
+  border: 1px solid #56416d;
+  border-radius: 18px;
+  padding: clamp(16px, 2.5vw, 27px);
+}
+.guide-goal {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  background: linear-gradient(112deg, #3c2b59, #252035);
+}
+.guide-goal svg {
+  flex-shrink: 0;
+  color: #d4b4ff;
+}
+.guide-turn,
+.guide-score {
+  background: #251c35;
+}
+.guide-steps {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.guide-steps li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.guide-steps li + li {
+  padding-top: 14px;
+  border-top: 1px solid #534168;
+}
+.guide-step-number {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  aspect-ratio: 1;
+  background: #503875;
+  color: #fff;
+  font-weight: 800;
+}
+.guide-side {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.guide-side h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.guide-score svg {
+  color: var(--lime);
+}
+.guide-example {
+  border-color: #4b776c;
+  background: radial-gradient(ellipse at top right, #285348, #16362f 72%);
+}
+.guide-example p {
+  color: #e1eee7;
+}
+.guide-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 14px;
+}
+.guide-card {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: clamp(33px, 5vw, 48px);
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  color: #2e2540;
+  background: #fff2db;
+  border: 1px solid #d9bd98;
+  box-shadow: 0 3px 0 #102821;
+  font-weight: 850;
+  line-height: 1.05;
+}
+.guide-card[data-red='true'] {
+  color: #9e2343;
+}
+@media (max-width: 720px) {
+  .beginner-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -50,32 +50,12 @@ export default async function Details({
       </div>
       {game.availability !== 'coming-soon' && (
         <div className="mode-grid">
-          {game.slug === 'do-teen-panch' && (
-            <Link className="mode" href="/practice/do-teen-panch">
-              <h2>Play against bots</h2>
-              <p>Play privately on this device with two configurable bots.</p>
-            </Link>
-          )}
-          {game.slug === 'rummy' && (
-            <Link className="mode" href="/practice/rummy">
-              <h2>Learn to play Rummy</h2>
-              <p>
-                Practice drawing, grouping and declaring in a guided lesson.
-              </p>
-            </Link>
-          )}
           <Link
             className="mode host-mode"
             href={'/games/' + game.slug + '/host'}
           >
             <Plus size={28} />
-            <h2>
-              {game.slug === 'do-teen-panch'
-                ? 'Play with friends'
-                : game.slug === 'satti-atthi'
-                  ? 'Play with a friend or bot'
-                  : 'Host Game'}
-            </h2>
+            <h2>Host Game</h2>
             <p>
               Create a private room. Invite friends or add bots in the lobby.
             </p>
@@ -93,6 +73,11 @@ export default async function Details({
         <section className="subsection" id="how-to-play">
           <h2>How to play</h2>
           <BeginnerGuide slug={game.slug} />
+          {game.slug === 'do-teen-panch' && (
+            <Link className="text-link" href="/practice/do-teen-panch">
+              Practice offline with bots
+            </Link>
+          )}
           {['mangoose', 'rummy', 'poker', 'teen-patti'].includes(game.slug) && (
             <details className="form-panel">
               <summary>Full rules and special cases</summary>
